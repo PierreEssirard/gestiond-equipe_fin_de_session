@@ -45,20 +45,23 @@ export function phoneMode(state, sent, me) {
 
 /* Points d'une question.
    ans : [{pid, v, t}] trié par temps de réponse ; teamOf(pid) -> 0 | 1 */
+/* réponse défendable (q.half) : des points, mais moins que la réponse de référence */
+export const HALF_PTS = 40;
 export function scoreRound(type, q, ans, teamOf) {
-  const pts = {}, okSet = new Set(); let extra = {};
+  const pts = {}, okSet = new Set(), halfSet = new Set(); let extra = {};
   const isOk = x => type === 'line' ? Math.abs(+x.v - q.val) <= 10 : x.v === q.ok;
-  ans.forEach(x => { if (isOk(x)) okSet.add(x.pid); });
+  ans.forEach(x => { if (isOk(x)) okSet.add(x.pid); else if (type !== 'line' && Array.isArray(q.half) && q.half.includes(x.v)) halfSet.add(x.pid); });
   if (type === 'line') ans.forEach(x => pts[x.pid] = Math.max(0, Math.round(150 - 3 * Math.abs(+x.v - q.val))));
   else {
     const good = ans.filter(x => okSet.has(x.pid));
     good.forEach((x, i) => pts[x.pid] = 100 + Math.round(50 * (1 - i / Math.max(1, good.length))));
+    halfSet.forEach(pid => pts[pid] = HALF_PTS);
     if (type === 'race') {
       const firsts = [0, 1].map(t => good.find(x => teamOf(x.pid) === t)).filter(Boolean);
       firsts.forEach(x => pts[x.pid] += 50); extra.firsts = firsts.map(x => x.pid);
     }
   }
-  return { pts, okSet, extra };
+  return { pts, okSet, halfSet, extra };
 }
 
 /* ---------- La fusion à l'aveugle ----------

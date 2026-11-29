@@ -11,7 +11,7 @@ const ROOM = 'TEST';
 const hostState = h => h.evaluate(() => ({ step: __host.S.step, phase: __host.S.phase, gid: __host.S.gid }));
 const next = async h => { await h.evaluate(() => __host.next()); await h.waitForTimeout(400); };
 /* avance jusqu'à la première question ouverte */
-async function toFirstQuestion(h) { await next(h); await next(h); await wait(h, () => __host.S.phase === 'open'); }
+async function toFirstQuestion(h) { await next(h); await next(h); await wait(h, () => __host.S.phase === 'open', null, 60000); }   // la situation commence par une courte scène
 const mode = p => p.evaluate(() => {
   const t = document.getElementById('m').innerText + ' ' + document.getElementById('chip').innerText;
   if (document.querySelector('#nm')) return 'join';

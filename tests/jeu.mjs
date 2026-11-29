@@ -1,6 +1,7 @@
-// Partie complète jouée depuis deux téléphones, en touchant les vrais boutons, pour chaque type d'activité
-// (coins, vrai/faux debout-assis, ligne 0-100, course après la scène, fusion à l'aveugle) : réponses reçues, révélation,
-// points identiques sur le téléphone et le projecteur, résultat final cohérent.
+// Partie complète jouée depuis deux téléphones, en touchant les vrais boutons, pour chaque activité de config.js
+// (les quatre situations du diapo jouées en scène puis votées A, B ou C, puis la fusion à l'aveugle) : réponses reçues,
+// révélation (réponse de référence, réponse défendable), points identiques sur le téléphone et le projecteur,
+// résultat final cohérent.
 // Fusion à l'aveugle : chaque téléphone affiche la consigne secrète de son équipe, Alice tape « Br » et touche Bruno,
 // le binôme est validé des deux côtés, puis alarme, « Tout le monde s'assoit ! » et bilan automatique.
 // Vérifie aussi les répliques des profs sur toute la partie : YOUHOU (gros plan, saut, rire de Mélanie)
@@ -8,6 +9,7 @@
 // « CréH, arrête d'utiliser Claude » une fois, et aucune réplique répétée ; touche X (Babillage) pendant une scène.
 // Lancer : npm run e2e:jeu
 import { check, wait, page, errors, finish, join } from './harness.mjs';
+import { GAME } from '../config.js';
 
 const hs = h => h.evaluate(() => ({ k: __host.cur().k, phase: __host.S.phase, step: __host.S.step }));
 /* attend que les profs aient parlé pendant cette étape (et cette phase), puis que tout soit dit */
@@ -32,6 +34,9 @@ try {
   });
   await check('accueil : les profs parlent après le lancement', async () => { if (!(await spoke(host))) throw new Error('aucune réplique à l’accueil'); });
 
+  /* une mauvaise réponse : de préférence ni la référence ni une réponse défendable */
+  const wrongOf = q => { const h = q.half || []; for (let i = 0; i < q.opts.length; i++) if (i !== q.ok && !h.includes(i)) return i; return h[0]; };
+  let sitChecked = false;
   const seen = {}, answer = async (p, q, good) => {
     if (q.type === 'line') {
       const v = good ? q.val : (q.val > 50 ? 0 : 100);
@@ -41,7 +46,7 @@ try {
     }
     let v;
     if (q.type === 'standsit') v = String(good ? q.ok : !q.ok);
-    else v = String(good ? q.ok : (q.ok + 1) % q.opts.length);
+    else v = String(good ? q.ok : wrongOf(q));
     await wait(p, v => !!document.querySelector(`[data-v="${v}"]`), v);
     await p.click(`[data-v="${v}"]`);
   };
@@ -55,7 +60,7 @@ try {
       if (k.pA === undefined || k.pA !== k.pB) throw new Error('consignes : ' + JSON.stringify(k));
       for (const [p, id] of [[A, 'pA'], [B, 'pB']]) {
         const want = q.cards[k[id]].play[tm[id]];
-        await wait(p, want => { const c = document.querySelector('.mc .play'); return c && c.textContent === want && !!document.getElementById('mq'); }, want, 20000);
+        await wait(p, want => { const c = document.querySelector('.mc .play'); return c && c.textContent.replace(/\u00a0/g, ' ') === want && !!document.getElementById('mq'); }, want, 20000);
       }
     });
     await check('fusion à l’aveugle : le bouton 2D/3D garde la consigne et ce qui a été tapé', async () => {
@@ -123,11 +128,23 @@ try {
     if (s.phase === 'reveal') { await spoke(host, 'reveal'); await host.evaluate(() => __host.next()); await host.waitForTimeout(250); continue; }
     if (s.phase === 'closed') { await host.evaluate(() => __host.next()); continue; }
     // question ouverte
-    const q = await host.evaluate(() => { const st = __host.cur(); return { ...__host.q(), type: __host.act().type, label: `${__host.act().type} ${st.qi + 1}` }; });
+    const q = await host.evaluate(() => { const st = __host.cur(), a = __host.act(); return { ...__host.q(), type: a.type, label: `${a.item || a.type} ${st.qi + 1}` }; });
     seen[q.type] = (seen[q.type] || 0) + 1;
     if (q.type === 'match') { await playMatch(q); first = false; continue; }
     await host.evaluate(() => { if (__host.S.timer) __host.S.timer.left = 120; });   // machine de test lente : le chrono ne doit pas fermer la question
     const bothGood = first;                                                          // première question : tout le monde a juste → YOUHOU
+    if (q.title && !sitChecked) {
+      sitChecked = true;
+      await check('situation : titre, texte, question et trois choix sur le projecteur et le téléphone', async () => {
+        await wait(A, n => document.querySelectorAll('.ans').length === n && /Situation 1 sur 4/.test(document.body.innerText + document.getElementById('chip')?.textContent), q.opts.length, 20000);
+        const ph = await A.evaluate(() => ({ t: document.querySelector('#m h2')?.textContent.replace(/\u00a0/g, ' '), sit: (document.querySelector('#m p.sit')?.textContent || '').replace(/\u00a0/g, ' ') }));
+        if (ph.t !== q.title || !ph.sit.includes(q.q) || !ph.sit.includes(q.ask)) throw new Error('téléphone : ' + JSON.stringify(ph));
+        const pr = await host.evaluate(() => ({ h: document.querySelector('#lower h2')?.textContent.replace(/\u00a0/g, ' '), n: document.querySelectorAll('#lower .opt').length, kick: document.querySelector('#lower .kick')?.textContent }));
+        if (pr.h !== q.title || pr.n !== q.opts.length || !/Situation 1 sur 4/.test(pr.kick)) throw new Error('projecteur : ' + JSON.stringify(pr));
+        const z = await host.evaluate(() => __host.R.scene.children.filter(m => m.isMesh && m.geometry?.parameters?.width === 2.2 && m.visible).length);
+        if (z !== q.opts.length) throw new Error(`${z} zones au sol au lieu de ${q.opts.length}`);
+      });
+    }
     await check(`${q.label} : les deux téléphones répondent avec les boutons`, async () => {
       await answer(A, q, true); await answer(B, q, bothGood);
       await wait(host, () => ['pA', 'pB'].every(id => __host.answers()[id]) && __host.S.phase === 'closed', null, 20000);
@@ -148,16 +165,17 @@ try {
       for (const [p, id] of [[A, 'pA'], [B, 'pB']]) {
         await wait(host, id => __host.players()[id]?.last?.key && __host.S.phase === 'reveal', id);
         const last = await host.evaluate(id => __host.players()[id].last, id);
-        try { await wait(p, ({ ok, pts }) => { const t = document.getElementById('big').innerText; return t.includes(ok ? 'Bien joué' : 'Raté') && (!pts || t.includes(`+${pts} pts`)); }, last, 20000); }
+        try { await wait(p, ({ ok, half, pts }) => { const t = document.getElementById('big').innerText; return t.includes(ok ? 'Bien joué' : half ? 'Défendable' : 'Raté') && (!pts || t.includes(`+${pts} pts`)); }, last, 20000); }
         catch (e) { throw new Error(`${id} attend ${JSON.stringify(last)}, affiche « ${(await p.evaluate(() => document.getElementById('big').innerText + ' | ' + document.getElementById('m').innerText)).replace(/\s+/g, ' ').slice(0, 160)} »`); }
         if (id === 'pA' && !(last.ok && last.pts > 0)) throw new Error('bonne réponse non récompensée : ' + JSON.stringify(last));
         if (id === 'pB' && !bothGood && q.type !== 'line' && last.ok) throw new Error('mauvaise réponse comptée juste');
+        if (id === 'pB' && !bothGood && q.opts) { const h = (q.half || []).includes(wrongOf(q)); if (h !== !!last.half || (h && last.pts !== 40) || (!h && last.pts)) throw new Error('points de la réponse défendable : ' + JSON.stringify(last)); }
       }
     });
     first = false;
   }
-  await check('chaque type d’activité a été joué (coins, debout-assis, ligne, course, fusion à l’aveugle)', async () => {
-    const miss = ['corners', 'standsit', 'line', 'race', 'match'].filter(t => !seen[t]);
+  await check('chaque activité de config.js a été jouée (situations, fusion à l’aveugle)', async () => {
+    const miss = [...new Set(GAME.acts.map(a => a.type))].filter(t => !seen[t]);
     if (miss.length) throw new Error('jamais joué : ' + miss.join(', '));
   });
   await check('résultat final : rang et points des téléphones = ceux du projecteur', async () => {

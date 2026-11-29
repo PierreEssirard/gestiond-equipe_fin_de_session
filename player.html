@@ -39,7 +39,7 @@ body.s3d.split main{flex:1 1 auto;max-height:none}
 #chip:empty{opacity:0}
 #big{position:absolute;left:0;right:0;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity .4s,transform .4s;text-shadow:0 2px 14px rgba(0,0,0,.7)}
 #big.on{opacity:1;transform:none}
-#big .ok{color:var(--ok)}#big .ko{color:var(--ko)}
+#big .ok{color:var(--ok)}#big .ko{color:var(--ko)}#big .mid{color:#e8b730}
 #big .r{font:800 46px/1 "Barlow Condensed",sans-serif}
 #big .p{font:800 30px/1 "Barlow Condensed",sans-serif;color:var(--acc)}
 #tog{min-height:0;padding:6px 11px;font:800 14px/1 "Barlow Condensed",sans-serif;border-radius:99px;background:rgba(0,0,0,.25);color:#fff;border:1px solid rgba(255,255,255,.35);display:none;flex:none}
@@ -55,7 +55,12 @@ input[type=text]:focus{outline:none;border-color:var(--acc)}
 button{font:700 19px/1.15 Barlow,sans-serif;min-height:56px;padding:12px 16px;border-radius:14px;border:0;background:var(--acc);color:#111;cursor:pointer;touch-action:manipulation}
 button:active{transform:scale(.98)}
 button:disabled{opacity:.45}
-.grid{display:grid;gap:8px;flex:1;grid-template-rows:repeat(4,minmax(52px,1fr))}
+.grid{display:grid;gap:8px;flex:1;grid-template-rows:repeat(var(--n,4),minmax(52px,1fr))}
+.grid.long .ans{font-size:16px;line-height:1.22;padding:9px 12px;grid-template-columns:44px minmax(0,1fr)}
+.grid.long .ans b{width:44px;height:44px;font-size:28px}
+p.sit{margin:0;font-size:16px;line-height:1.35;color:#dfe5e8}
+p.sit b{color:#fff}
+body.s3d.split p.sit{font-size:15px}
 .ans{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--c);color:#111;font-size:18px;padding:10px 14px}
 .ans b{display:grid;place-items:center;width:52px;height:52px;border-radius:10px;background:rgba(0,0,0,.18);font:800 32px/1 "Barlow Condensed",sans-serif}
 .vf{display:grid;grid-template-rows:1fr 1fr;gap:12px;flex:1}
@@ -70,7 +75,7 @@ input[type=range]{width:100%;height:56px;accent-color:var(--acc)}
 .state .mega{font:800 76px/1 "Barlow Condensed",sans-serif}
 .pill{display:inline-block;padding:6px 12px;border-radius:99px;background:var(--card);border:1px solid var(--edge);font-weight:700}
 .why{background:var(--card);border-left:4px solid var(--acc);padding:12px 14px;border-radius:0 12px 12px 0;text-align:left}
-.ok{color:var(--ok)}.ko{color:var(--ko)}
+.ok{color:var(--ok)}.ko{color:var(--ko)}.mid{color:#e8b730}
 .av{display:flex;align-items:center;gap:8px}
 .av span{margin-right:auto;color:var(--mut);font-weight:700;font-size:15px;white-space:nowrap}
 .av span em{font-style:normal;color:var(--acc)}
@@ -96,13 +101,15 @@ input[type=range]{width:100%;height:56px;accent-color:var(--acc)}
 <main id="m"><div class="state"><p class="mut">Connexion…</p></div></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME } from './config.js?v=24';
-import { connect } from './net.js?v=24';
-import { pruneSent, phoneMode, hash, sampleSnaps, makeClock } from './logic.js?v=24';
-import { genreDuPrenom } from './prenoms.js?v=24';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=24';
+import { GAME } from './config.js?v=25';
+import { connect } from './net.js?v=25';
+import { pruneSent, phoneMode, hash, sampleSnaps, makeClock } from './logic.js?v=25';
+import { genreDuPrenom } from './prenoms.js?v=25';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=25';
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
+const typo = s => s.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
+const esc = s => typo(String(s ?? '')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const m = $('m');
 const params = new URLSearchParams(location.search);
 let ROOM = (params.get('r') || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -130,7 +137,7 @@ async function start() {
   async function boot3d() {
     if (V || booting || !want3d) return; booting = true;
     try {
-      const mod = await import('./scene.js?v=24');
+      const mod = await import('./scene.js?v=25');
       V = makeView(mod);
     } catch (e) { console.warn('3D indisponible', e); want3d = false; }
     booting = false; render(); if (V) V.sync();
@@ -158,7 +165,7 @@ async function start() {
     });
     function applyWorld(w) {
       if (!w) return; lastWorld = w;
-      R.setZones(!!w.zones?.[0], w.zones?.[1] ?? -1); R.setLine(!!w.line); R.setFlag(w.flag ?? null);
+      R.setZones(!!w.zones?.[0], w.zones?.[1] ?? -1, w.zones?.[2] ?? undefined); R.setLine(!!w.line); R.setFlag(w.flag ?? null);
       if (w.screen) R.setScreen(w.screen);
     }
     net.onWorld(applyWorld);
@@ -263,6 +270,7 @@ async function start() {
     sent[state.key] = v; saveSent(); net.answer(state.key, pid, v); try { navigator.vibrate && navigator.vibrate(30); } catch (e) { } render();
   }
   const label = v => { const q = state.q; if (q.type === 'line') return v; if (q.type === 'standsit') return v ? 'Vrai' : 'Faux'; return GAME.corners[v].l + ' · ' + q.opts[v]; };
+  const qKick = (s, q) => s.act.item ? `${s.act.item} ${q.idx + 1} sur ${q.n}` : `${s.act.name} · question ${q.idx + 1} sur ${q.n}`;
   const short = v => { const q = state.q; if (q.type === 'line') return String(v); if (q.type === 'standsit') return v ? 'Vrai' : 'Faux'; return GAME.corners[v].l; };
 
   function render() {
@@ -288,36 +296,40 @@ async function start() {
     const q = s.q, mine = sent[s.key];
     if (q && q.type === 'match') return renderMatch(s, q, T, D, done);
     if (s.phase === 'scene') {
-      if (D) return done(`<div class="card"><p class="mut">Regardez la scène. La question arrive juste après : soyez rapide !</p></div>`, false, 'Scène · Klaus et Mike');
-      return done(`<div class="kick">${esc(s.act.name)}</div><div class="state"><span class="pill">Scène</span><h2>Regardez la scène à l’écran…</h2><p class="mut">La question arrive juste après. Soyez rapide !</p></div>`);
+      const nx = s.act.item ? 'Les choix arrivent juste après.' : 'La question arrive juste après : soyez rapide !';
+      if (D) return done(`<div class="card">${q && q.title ? `<h2>${esc(q.title)}</h2>` : ''}<p class="mut">Regardez la scène. ${nx}</p></div>`, false, 'Regardez la scène');
+      return done(`<div class="kick">${esc(s.act.item ? `${s.act.item} ${q.idx + 1} sur ${q.n}` : s.act.name)}</div><div class="state"><span class="pill">Scène</span><h2>${esc(q && q.title ? q.title : 'Regardez la scène à l’écran…')}</h2><p class="mut">Regardez la scène à l’écran. ${nx}</p></div>`);
     }
     if (s.phase === 'reveal') {
       const L = me.last && me.last.key === s.key ? me.last : null, Rv = s.reveal || {};
       const good = L ? L.ok : false;
       const ans = q.type === 'line' ? Rv.val : q.type === 'standsit' ? (Rv.ok ? 'Vrai' : 'Faux') : GAME.corners[Rv.ok].l + ' · ' + q.opts[Rv.ok];
-      const head = mine === undefined ? 'Pas de réponse' : good ? 'Bien joué' : 'Raté';
+      const half = !good && (L ? !!L.half : (Rv.half || []).includes(mine));
+      const head = mine === undefined ? 'Pas de réponse' : good ? 'Bien joué' : half ? 'Défendable' : 'Raté', cls = mine === undefined ? '' : good ? 'ok' : half ? 'mid' : 'ko';
+      const refL = q.type === 'line' ? 'Score réel' : s.act.refLabel || 'Bonne réponse';
       if (D) {
-        done(`<div class="card"><p><b>${q.type === 'line' ? 'Score réel' : 'Réponse'} : ${esc(ans)}</b></p></div>`, false, '');
-        big((mine === undefined ? '' : good ? '✓ ' : '✗ ') + head, L ? '+' + L.pts + ' pts' : '', mine === undefined ? '' : good ? 'ok' : 'ko'); return;
+        done(`<div class="card"><p><b>${q.type === 'line' ? 'Score réel' : s.act.refLabel || 'Réponse'} : ${esc(ans)}</b></p></div>`, false, '');
+        big((mine === undefined ? '' : good ? '✓ ' : half ? '≈ ' : '✗ ') + head, L ? '+' + L.pts + ' pts' : '', cls); return;
       }
-      return done(`<div class="kick">${esc(s.act.name)}</div><div class="state"><div class="mega ${mine === undefined ? '' : good ? 'ok' : 'ko'}">${head}</div>
+      return done(`<div class="kick">${esc(s.act.item ? `${s.act.item} ${q.idx + 1} sur ${q.n}` : s.act.name)}</div><div class="state"><div class="mega ${cls}">${head}</div>
         <h2>${L ? '+' + L.pts + ' points' : 'Calcul des points…'}</h2>${mine !== undefined ? `<p class="mut">Votre réponse : ${esc(label(mine))}</p>` : ''}
-        <div class="why"><b>${q.type === 'line' ? 'Score réel' : 'Bonne réponse'} : ${esc(ans)}.</b> ${esc(Rv.why || '')}</div></div>`);
+        <div class="why"><b>${refL} : ${esc(ans)}${/[.!?…]$/.test(String(ans)) ? '' : '.'}</b> ${esc(Rv.why || '')}</div></div>`);
     }
     const mode = phoneMode(s, sent, me);
     if (mode === 'sent' || mode === 'closed' || mode === 'wait') {
       if (D) return done(`<div class="card"><p class="mut">Votre avatar se place dans la salle.</p></div>`, false, mode === 'sent' ? '✓ Envoyé : ' + short(mine) : mode === 'closed' ? 'Temps écoulé' : 'Un instant…');
-      return done(`<div class="kick">${esc(s.act.name)} · question ${q.idx + 1} sur ${q.n}</div><h2>${esc(q.text)}</h2><div class="state"><span class="pill">${mode === 'sent' ? 'Réponse envoyée' : mode === 'closed' ? 'Temps écoulé' : 'Un instant…'}</span>${mine !== undefined ? `<h2>${esc(label(mine))}</h2>` : ''}<p class="mut">Regardez votre avatar dans la salle.</p></div>`);
+      return done(`<div class="kick">${esc(qKick(s, q))}</div><h2>${esc(q.title || q.text)}</h2><div class="state"><span class="pill">${mode === 'sent' ? 'Réponse envoyée' : mode === 'closed' ? 'Temps écoulé' : 'Un instant…'}</span>${mine !== undefined ? `<h2>${esc(label(mine))}</h2>` : ''}<p class="mut">Regardez votre avatar dans la salle.</p></div>`);
     }
-    let h = `${D ? '' : `<div class="kick">${esc(s.act.name)} · question ${q.idx + 1} sur ${q.n}</div>`}<h2>${esc(q.text)}</h2>`;
+    let h = `${D ? '' : `<div class="kick">${esc(qKick(s, q))}</div>`}<h2>${esc(q.title || q.text)}</h2>${q.title ? `<p class="sit">${esc(q.text)} <b>${esc(q.ask || '')}</b></p>` : ''}`;
     if (q.opts) {
-      h += `<div class="grid">${q.opts.map((o, i) => `<button class="ans" data-v="${i}" style="--c:${GAME.corners[i].color}"><b>${GAME.corners[i].l}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+      const long = q.opts.some(o => o.length > 34);
+      h += `<div class="grid${long ? ' long' : ''}" style="--n:${q.opts.length}">${q.opts.map((o, i) => `<button class="ans" data-v="${i}" style="--c:${GAME.corners[i].color}"><b>${GAME.corners[i].l}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
     } else if (q.type === 'standsit') {
       h += `<div class="vf"><button class="t" data-v="true">VRAI<small>votre avatar se lève</small></button><button class="f" data-v="false">FAUX<small>votre avatar reste assis</small></button></div>`;
     } else if (q.type === 'line') {
       h += `<div class="slider"><output id="lv">${lineVal}</output><input type="range" id="lr" min="0" max="100" step="1" value="${lineVal}"><div class="scale"><span>0</span><span>50</span><span>100</span></div><button id="lok">Valider ${lineVal}</button></div>`;
     }
-    done(h, true, `Question ${q.idx + 1} sur ${q.n}`);
+    done(h, true, s.act.item ? `${s.act.item} ${q.idx + 1} sur ${q.n}` : `Question ${q.idx + 1} sur ${q.n}`);
     m.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = b.dataset.v; send(v === 'true' ? true : v === 'false' ? false : +v); });
     if ($('lr')) { $('lr').oninput = e => { lineVal = +e.target.value; $('lv').textContent = lineVal; $('lok').textContent = 'Valider ' + lineVal; }; $('lok').onclick = () => send(lineVal); }
   }

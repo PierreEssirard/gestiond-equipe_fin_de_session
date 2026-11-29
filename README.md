@@ -129,22 +129,39 @@ sans rien générer ; `--force` régénère tout (changement de voix).
 
 Les navigateurs bloquent le son tant qu'on n'a pas cliqué sur la page : cliquez une fois sur l'écran d'accueil (ou appuyez sur F pour le plein écran) avant que la classe arrive.
 
-## 5. Déroulement (environ 10 minutes)
+## 5. Déroulement (environ 14 minutes, connexion comprise)
 
-| # | Activité | Bloc | Mécanique |
-|---|---|---|---|
-| 1 | Les 4 coins | A · Culture et styles de management | Choix A-D, l'avatar va dans le coin choisi |
-| 2 | La ligne humaine | A · Hofstede | Curseur 0-100, l'avatar se place sur la ligne |
-| 3 | Vrai ou faux | B · Diversité et conflits | Vrai = l'avatar se lève, faux = il reste assis |
-| 4 | La course au tableau | C et D · Négociation, communication | Scène Klaus contre Mike, puis la réponse la plus rapide gagne. Les premiers de chaque équipe courent au tableau |
-| 5 | La fusion à l'aveugle | Cas fil rouge · Daimler-Chrysler | Tout le monde se lève. Chaque téléphone donne une consigne secrète à jouer ; on cherche dans l'autre équipe la personne qui joue l'opposé, puis on entre son prénom. 60 secondes, alarme, « Tout le monde s'assoit ! », bilan en % de binômes formés |
+Le jeu suit l'activité du diapo (écrans A1 à A5) : les quatre situations, dans le même ordre, avec les mêmes choix
+et les mêmes réponses de référence. Le vote à main levée de l'annexe reste donc un plan de secours équivalent.
 
-**Points** : bonne réponse 100 + bonus de vitesse jusqu'à 50 · ligne humaine : jusqu'à 150 selon l'écart · course : +50 au premier de chaque équipe · fusion à l'aveugle : 100 par binôme formé, + jusqu'à 50 pour les premiers binômes.
+| # | Activité | Bloc | Présente | Mécanique |
+|---|---|---|---|---|
+| 1 | Situation 1 · Un risque reste silencieux en réunion | A · Culture et styles de management | Arthur | Scène, puis choix A, B ou C : l'avatar va dans la zone choisie. Référence B |
+| 1 | Situation 2 · Un commentaire est pris pour un reproche | B · Diversité et conflits | Pierre E. | Idem. Référence C |
+| 1 | Situation 3 · Le partenaire souhaite construire la relation | C · Organisation et négociation | Pierre-Louis | Idem. Référence A |
+| 1 | Situation 4 · Un message ambigu à distance | D · Équipe et communication | Malcom | Idem (le message s'affiche sur l'écran de la salle). Référence B |
+| 2 | La fusion à l'aveugle | Cas Daimler-Chrysler · 1998 | | Tout le monde se lève. Chaque téléphone donne une consigne secrète tirée du cas (norme ou adaptation, qualité ou rapidité, interne ou sous-traitance) ; on cherche dans l'autre équipe la personne qui joue l'opposé. 60 secondes, alarme, « Tout le monde s'assoit ! », bilan en % |
+
+Pour chaque situation : une courte scène jouée par deux personnages, puis le narrateur lit la situation et les 45 secondes
+de vote commencent (les profs commentent pendant le vote). Au résultat, l'écran montre la réponse de référence,
+une ligne d'explication sous chaque choix et le pourcentage de la classe : la personne qui présente enchaîne avec son
+explication, puis appuie sur Suivant.
+
+**Points** : réponse de référence 100 + bonus de vitesse jusqu'à 50 · réponse défendable (par exemple « utile, mais
+trop tard ») 40 · fusion à l'aveugle : 100 par binôme, + jusqu'à 50 pour les premiers binômes.
 Le score d'équipe est la **moyenne** par joueur, pour que des équipes de tailles différentes restent comparables.
 
 ## 6. Modifier le contenu
 
-Tout se trouve dans `config.js` : questions, explications, durées (`t`, en secondes) et répliques des profs, classées par situation (`great`, `mid`, `bad`, `none`, `retort`…).
+Tout se trouve dans `config.js` : situations, explications, durées (`t`, en secondes) et répliques des profs, classées par situation (`great`, `mid`, `bad`, `none`, `retort`…).
+
+### Les situations
+
+Chaque situation de l'activité 1 a : `title`, `q` et `ask` (titre, situation et question, lus par le narrateur),
+`opts` et `ok` (les choix et la réponse de référence, 0 = A), `half` (choix défendables, 40 points), `notes` (une ligne
+par choix, affichée au résultat), `why` (l'explication), `who` et `bloc` (qui présente, bloc du livre), `scene` et `cast`
+(la petite scène et le nom affiché des deux personnages), `screen` (texte de l'écran de la salle pendant la scène) et
+`talk` (l'échange des profs pendant le vote). Le commentaire de fin de jeu reprend la diapo 22 (`takeaways`, `closing`).
 
 ### La fusion à l'aveugle
 
@@ -156,11 +173,11 @@ Tout se trouve dans `config.js` : questions, explications, durées (`t`, en seco
 6. Au bout de 60 secondes, l'alarme sonne et Philippe crie « Tout le monde s'assoit ! ». Le jeu s'arrête aussi plus tôt si tout le monde a trouvé. Le bilan affiche le pourcentage de la classe qui a trouvé son miroir culturel.
 
 Pour changer le contenu, modifiez la liste `cards` de l'activité `match` dans `config.js`. Chaque consigne a :
-- `dim` (la dimension) et `score` (les chiffres affichés au bilan) ;
+- `dim` (l'écart de méthode) et `score` (ce que fait chaque entreprise, affiché au bilan) ;
 - `play` (ce qu'on joue), `find` (qui chercher) et `short` (le résumé du bilan), chacun en deux versions : indice 0 pour Stuttgart (Daimler), indice 1 pour Detroit (Chrysler).
 
-Deux consignes au minimum, autant qu'on veut : elles sont réparties à parts égales dans chaque équipe. Le texte `why` est la conclusion lue au bilan.
-Vérifiez les chiffres avec le livre de Meier avant la présentation. Les scores d'Hofstede utilisés sont les scores classiques (France : distance hiérarchique 68, contrôle de l'incertitude 86 ; États-Unis : individualisme 91 ; Allemagne : 35 / 65 / 67).
+Deux consignes au minimum, autant qu'on veut : elles sont réparties à parts égales dans chaque équipe. Le texte `why` est la conclusion affichée au bilan.
+Les situations, les choix et les réponses de référence reprennent mot pour mot les écrans A2 à A5 du diapo de l'équipe : si le diapo change, modifiez `config.js` de la même façon.
 
 ## 7. Personnages 3D
 

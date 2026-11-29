@@ -66,7 +66,7 @@ body.withjoin #lower{right:340px}
 .kick{color:var(--acc);font:700 clamp(14px,1.05vw,18px)/1.2 Barlow,sans-serif}
 #lower h2{margin:0;font:700 clamp(26px,2.5vw,46px)/1.08 "Barlow Condensed",sans-serif;text-wrap:balance}
 #lower p.rule{margin:0;font-size:clamp(17px,1.35vw,23px);color:#dfe5e8;max-width:75ch}
-.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.opts{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px}
 .opt{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid var(--edge);overflow:hidden}
 .opt i{position:absolute;left:0;bottom:0;height:5px;background:var(--c);transition:width .6s}
 .opt .l{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:var(--c);color:#111;font:800 26px/1 "Barlow Condensed",sans-serif}
@@ -74,6 +74,12 @@ body.withjoin #lower{right:340px}
 .opt em{font-style:normal;font:700 18px/1 "Barlow Condensed",sans-serif;color:var(--mut)}
 .opt.ok{background:rgba(47,179,106,.22);border-color:var(--ok)}
 .opt.no{opacity:.45}
+.opt.half{background:rgba(232,183,48,.16);border-color:#e8b730}
+.opt .note{display:block;margin-top:5px;font-weight:500;font-size:clamp(13px,.95vw,17px);line-height:1.25;color:#d5dde0}
+.opt.ok .note{color:#d6f5e2}
+#lower p.sit{margin:0;font-size:clamp(17px,1.3vw,23px);line-height:1.3;color:#dfe5e8;max-width:110ch}
+#lower p.sit b{color:#fff}
+#lower .closing{font:600 clamp(18px,1.4vw,25px)/1.25 Barlow,sans-serif;color:var(--acc)}
 .row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 .why{border-left:4px solid var(--acc);padding:4px 0 4px 14px;font-size:clamp(16px,1.25vw,21px);color:#e9eef0}
 .why b{color:var(--acc)}
@@ -162,15 +168,17 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=24';
-import { connect } from './net.js?v=24';
-import { keyFor, spoken, NARR } from './voices.js?v=24';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore } from './logic.js?v=24';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR } from './scene.js?v=24';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=24';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=25';
+import { connect } from './net.js?v=25';
+import { keyFor, spoken, NARR } from './voices.js?v=25';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore } from './logic.js?v=25';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR } from './scene.js?v=25';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=25';
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
+const typo = s => s.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
+const esc = s => typo(String(s ?? '')).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 /* ---------- salle ---------- */
@@ -281,8 +289,8 @@ let spotTaken = [...PROF_SPOTS];
 
 function publish(extra = {}) {
   const st = cur(), o = { gid: S.gid, step: S.step, kind: st.k, phase: S.phase || null, key: KEY(), teams: GAME.teams.map(t => t.name), v: Date.now() };
-  if (st.ai !== undefined) { const a = act(); o.act = { i: st.ai, n: GAME.acts.length, name: a.name, rule: a.rule, type: a.type }; }
-  if (st.k === 'q') { const q = qq(); o.q = { text: q.q, opts: q.opts || null, t: q.t, idx: st.qi, n: act().qs.length, type: act().type }; if (S.phase === 'reveal') o.reveal = { ok: q.ok ?? null, val: q.val ?? null, why: q.why };
+  if (st.ai !== undefined) { const a = act(); o.act = { i: st.ai, n: GAME.acts.length, name: a.name, rule: a.rule, type: a.type, item: a.item || null, refLabel: a.refLabel || null }; }
+  if (st.k === 'q') { const q = qq(); o.q = { text: q.q, title: q.title || null, ask: q.ask || null, opts: q.opts || null, t: q.t, idx: st.qi, n: act().qs.length, type: act().type }; if (S.phase === 'reveal') o.reveal = { ok: q.ok ?? null, val: q.val ?? null, half: q.half || null, why: q.why };
     if (act().type === 'match' && S.match) o.match = { cards: S.match.cards, pairs: S.match.pairs.map(p => [p[0], p[1]]), miss: S.match.miss }; }
   net.setState(Object.assign(o, extra));
 }
@@ -311,19 +319,19 @@ function enter() {
     const a = act(); setCam('wide'); avatars.forEach((x, pid) => goHome(pid, Math.random() * .8));
     banner(a.name, `Activité ${st.ai + 1} sur ${GAME.acts.length} · ${a.bloc}`, 2600);
     R.setScreen({ top: `Activité ${st.ai + 1} · ${a.name}`, main: a.rule, foot: 'Rejoindre : code ' + ROOM });
-    if (a.type === 'corners') R.setZones(true);
+    if (a.type === 'corners') R.setZones(true, -1, a.qs[0].opts.length);
     if (a.type === 'line') R.setLine(true);
     const l = LINES.intro[a.type]; later(1200, () => { if (cur() !== st) return; narrate(NARR.intro(st.ai, a)); if (l) say(l); });
   }
   if (st.k === 'q') {
     const a = act(), q = qq();
-    R.setScreen({ top: a.type === 'match' ? a.name : `${a.name} · question ${st.qi + 1}`, main: q.q, foot: a.type === 'match' ? 'Entrez le prénom de votre binôme sur votre téléphone' : 'Répondez sur votre téléphone · code ' + ROOM });
+    R.setScreen(qScreen());
     unsubA = net.onAnswers(KEY(), onAnswers);
-    if (a.type === 'corners') { R.setZones(true); setCam('wide'); }
+    if (a.type === 'corners') { R.setZones(true, -1, q.opts.length); setCam('wide'); }
     if (a.type === 'line') { R.setLine(true); setCam('line'); }
     if (a.type === 'standsit') { setCam('wide'); avatars.forEach((x, pid) => goHome(pid)); }
     if (a.type === 'match') setCam('wide');
-    if (a.type === 'race') { playScene(q.scene); return; }
+    if (q.scene) { playScene(q.scene, q); return; }
     openQ();
   }
   if (st.k === 'final') {
@@ -336,11 +344,18 @@ function enter() {
     later(3200, () => { if (cur().k !== 'final') return; narrate(NARR.final(w, GAME.teams)); say(LINES.final); });
   }
 }
+/* texte de l'écran de la salle pendant une question */
+function qScreen() {
+  const a = act(), q = qq(), st = cur();
+  if (a.type === 'match') return { top: a.name, main: q.q, foot: 'Entrez le prénom de votre binôme sur votre téléphone' };
+  if (a.item) return { top: `${a.item} ${st.qi + 1} sur ${a.qs.length}${q.who ? ' · ' + q.who : ''}`, main: q.title, foot: 'Répondez sur votre téléphone : A, B ou C · code ' + ROOM };
+  return { top: `${a.name} · question ${st.qi + 1}`, main: q.q, foot: 'Répondez sur votre téléphone · code ' + ROOM };
+}
 function openQ() {
   const q = qq(), a = act(), st = cur(); S.phase = 'open';
   if (a.type === 'match') startMatch();
   startTimer(q.t || 20); publish(); render();
-  hush(); narrate(NARR.question(a, q));
+  hush(); narrate(NARR.question(a, q, st.qi));
   if (bots.length) scheduleBots();
   if (a.type === 'match') return;      // fusion à l'aveugle : remarques à 30 et 10 secondes de la fin (voir frame)
   /* une fois la question lue : une remarque des profs (sous-titrée, sans changer de caméra) */
@@ -348,15 +363,17 @@ function openQ() {
   later(Math.min(Math.max(7, t * .42), t - 6) * 1000, () => {
     if (cur() !== st || S.phase !== 'open') return;
     let ex = null;
-    if (a.type === 'line' && !S.claudeSaid && !claudeQueued) { claudeQueued = true; ex = LINES.claude; }
-    else ex = draw('waiting', true);
+    if (wantsClaude(a, q)) { claudeQueued = true; ex = LINES.claude; }
+    else ex = q.talk || draw('waiting', true);
     if (ex) say(ex);
   });
 }
-function playScene(lines) {
+function playScene(lines, q = {}) {
   S.phase = 'scene'; hush(); publish(); render();
   R.setVisible('K', true); R.setVisible('Mi', true); R.place('K', 3.0, -4.3, Math.PI / 2); R.place('Mi', 4.4, -4.3, -Math.PI / 2);
   setCam('scene'); R.cam('scene');
+  if (q.screen) R.setScreen(q.screen);
+  const cast = { k: (q.cast && q.cast.k) || 'Klaus · Stuttgart', mi: (q.cast && q.cast.mi) || 'Mike · Detroit' };
   const st = cur(), tok = sayTok;
   (async () => {
     await new Promise(r => setTimeout(r, 900));
@@ -364,12 +381,13 @@ function playScene(lines) {
       if (babilP) await afterBabil();
       if (cur() !== st || S.phase !== 'scene' || tok !== sayTok) return;
       const id = w === 'k' ? 'K' : 'Mi', d = Math.max(2.6, t.length * .07);
-      showBubble(id, t, w === 'k' ? 'Klaus · Stuttgart' : 'Mike · Detroit', w === 'k' ? GAME.teams[0].color : GAME.teams[1].color, 60);
+      showBubble(id, t, w === 'k' ? cast.k : cast.mi, w === 'k' ? GAME.teams[0].color : GAME.teams[1].color, 60);
       R.talk(id, d); await speakP(t, w === 'k' ? 'k' : 'mi');
       bubbles.get(id) && (bubbles.get(id)._until = 0);
       await new Promise(r => setTimeout(r, 250));
     }
     if (cur() !== st || S.phase !== 'scene' || tok !== sayTok) return;
+    if (q.screen) R.setScreen(qScreen());
     setCam('wide'); openQ();
   })();
 }
@@ -475,21 +493,21 @@ function reveal() {
   const a = act(), q = qq(), L = plist(), key = KEY();
   if (a.type === 'match') return revealMatch(L, key);
   const ans = Object.entries(answers).filter(([pid]) => players[pid]).map(([pid, x]) => ({ pid, v: x.v, t: x.t || 0 })).sort((x, y) => x.t - y.t);
-  const { pts, okSet, extra } = scoreRound(a.type, q, ans, pid => players[pid] && players[pid].team ? 1 : 0);
+  const { pts, okSet, halfSet, extra } = scoreRound(a.type, q, ans, pid => players[pid] && players[pid].team ? 1 : 0);
   if (!S.awarded[key]) {
     const upd = {};
-    L.forEach(p => { const g = pts[p.id] || 0; upd[p.id] = { score: (p.score || 0) + g, last: { key, pts: g, ok: okSet.has(p.id), none: !answers[p.id] } }; });
+    L.forEach(p => { const g = pts[p.id] || 0; upd[p.id] = { score: (p.score || 0) + g, last: { key, pts: g, ok: okSet.has(p.id), half: halfSet.has(p.id), none: !answers[p.id] } }; });
     S.awarded[key] = true; net.setPlayers(upd);
   }
   S.result = { ans, okSet, pts, extra, n: L.length };
   publish({ result: { firsts: extra.firsts || null } });
   // réactions
-  if (a.type === 'corners') R.setZones(true, q.ok);
+  if (a.type === 'corners') R.setZones(true, q.ok, q.opts.length);
   if (a.type === 'line') R.setFlag(q.val);
-  ans.forEach(x => R.react(x.pid, okSet.has(x.pid) ? 'cheer' : 'sad', 4));
+  ans.forEach(x => { if (!halfSet.has(x.pid)) R.react(x.pid, okSet.has(x.pid) ? 'cheer' : 'sad', 4); });
   if (a.type === 'race' && extra.firsts) extra.firsts.forEach((pid, i) => setTimeout(() => R.moveTo(pid, i ? 1.2 : -.4, -4.6, { face: 0 }), 600));
   // remarques des profs
-  const pct = L.length ? okSet.size / L.length : 0;
+  const pct = L.length ? (okSet.size + .5 * halfSet.size) / L.length : 0;   // une réponse défendable compte à moitié pour la réaction des profs
   const revStep = S.step;
   /* première bonne réponse majoritaire : Philippe crie, saute bras levés, gros plan ; Mélanie rit */
   const youhou = !S.youhouSaid && L.length > 0 && okSet.size / L.length > .5;
@@ -500,7 +518,7 @@ function reveal() {
     if (!ans.length) { say(draw('none')); return; }
     const cat = pct >= .75 ? 'great' : pct >= .4 ? 'mid' : 'bad';
     const seq = [];
-    if (a.type === 'line' && !S.claudeSaid && !claudeQueued) { claudeQueued = true; seq.push(...LINES.claude); }   // garanti au moins une fois
+    if (wantsClaude(a, q)) { claudeQueued = true; seq.push(...LINES.claude); }   // garanti au moins une fois
     if (!youhou) seq.push(...draw(cat));
     if (a.type === 'race' && extra.firsts && extra.firsts.length && !S.raceWinSaid) { S.raceWinSaid = true; seq.push(...LINES.raceWin); }
     say(seq);
@@ -518,6 +536,9 @@ function draw(cat, once) {
 }
 let claudeQueued = false;
 const CLAUDE = LINES.claude[0][1];
+/* « CréH, arrête d'utiliser Claude » : pendant la question marquée claude (ou, sans marque, la première ligne humaine) */
+const CLAUDE_Q = GAME.acts.some(a => a.qs.some(q => q.claude));
+const wantsClaude = (a, q) => !S.claudeSaid && !claudeQueued && (CLAUDE_Q ? !!q.claude : a.type === 'line');
 /* pendant l'attente des joueurs : une petite remarque de temps en temps */
 let lastSaid = 0;
 setInterval(() => { if (!started || cur().k !== 'lobby' || saying || sayQ.length || performance.now() - lastSaid < 24000) return; const ex = draw('lobbyMore', true); if (ex) say(ex); }, 3000);
@@ -687,14 +708,13 @@ function scheduleBots() {
     return;
   }
   bots.forEach(id => {
-    if (!players[id]) return;
     const d = 1500 + Math.random() * Math.min(T * .8, 14000);
     botTimers.push(setTimeout(() => {
-      if (KEY() !== key || S.phase !== 'open') return;
+      if (KEY() !== key || S.phase !== 'open' || !players[id]) return;   // joueur fictif ajouté en pleine question : inscrit entre-temps
       let v;
       if (a.type === 'line') v = Math.max(0, Math.min(100, Math.round(q.val + (Math.random() - .5) * 50)));
       else if (a.type === 'standsit') v = Math.random() < .65 ? q.ok : !q.ok;
-      else v = Math.random() < .6 ? q.ok : Math.floor(Math.random() * 4);
+      else v = Math.random() < .6 ? q.ok : Math.floor(Math.random() * (q.opts ? q.opts.length : 4));
       net.answer(key, id, v);
     }, d));
   });
@@ -740,17 +760,20 @@ function render() {
     }
   } else if (st.k === 'q') {
     const a = act(), q = qq(), n = plist().length, k = Object.keys(answers).length, R_ = S.phase === 'reveal' ? S.result : null;
-    h = `<div class="kick">${esc(a.name)} · question ${st.qi + 1} sur ${a.qs.length}${S.phase === 'scene' ? ' · regardez la scène' : S.phase === 'closed' ? ' · temps écoulé' : ''}</div><h2>${esc(q.q)}</h2>`;
-    if (q.opts) {
-      const cnt = [0, 0, 0, 0]; Object.values(answers).forEach(x => cnt[x.v] = (cnt[x.v] || 0) + 1); const tot = Math.max(1, k);
-      h += `<div class="opts">${q.opts.map((o, i) => { const C = GAME.corners[i], cls = R_ ? (i === q.ok ? 'ok' : 'no') : ''; return `<div class="opt ${cls}" style="--c:${C.color}"><span class="l">${C.l}</span><span>${esc(o)}</span>${R_ ? `<em>${Math.round(cnt[i] / tot * 100)} %</em><i style="width:${cnt[i] / tot * 100}%"></i>` : ''}</div>`; }).join('')}</div>`;
+    const where = a.item ? `${a.item} ${st.qi + 1} sur ${a.qs.length}${q.bloc ? ' · ' + q.bloc : ''}${q.who ? ' · ' + q.who : ''}` : `${a.name} · question ${st.qi + 1} sur ${a.qs.length}`;
+    h = `<div class="kick">${esc(where)}${S.phase === 'scene' ? ' · regardez la scène' : S.phase === 'closed' ? ' · temps écoulé' : ''}</div><h2>${esc(a.item ? q.title : q.q)}</h2>`;
+    /* situation : le texte et la question (pendant la scène, le titre seul pour laisser voir les personnages) */
+    if (a.item && !R_ && S.phase !== 'scene') h += `<p class="sit">${esc(q.q)} <b>${esc(q.ask)}</b></p>`;
+    if (q.opts && !(a.item && S.phase === 'scene')) {
+      const cnt = q.opts.map(() => 0); Object.values(answers).forEach(x => { if (cnt[x.v] !== undefined) cnt[x.v]++; }); const tot = Math.max(1, k), half = q.half || [];
+      h += `<div class="opts" style="--n:${q.opts.length}">${q.opts.map((o, i) => { const C = GAME.corners[i], cls = R_ ? (i === q.ok ? 'ok' : half.includes(i) ? 'half' : 'no') : ''; return `<div class="opt ${cls}" style="--c:${C.color}"><span class="l">${C.l}</span><span>${esc(o)}${R_ && q.notes ? `<small class="note">${i === q.ok ? '✓ ' : half.includes(i) ? '≈ ' : '✗ '}${esc(q.notes[i])}</small>` : ''}</span>${R_ ? `<em>${Math.round(cnt[i] / tot * 100)} %</em><i style="width:${cnt[i] / tot * 100}%"></i>` : ''}</div>`; }).join('')}</div>`;
     }
     if (a.type === 'standsit') { const v = Object.values(answers).filter(x => x.v === true).length; h += R_ ? `<div class="row"><span class="big">${q.ok ? 'Vrai' : 'Faux'}</span><div class="stat"><small>Debout (vrai)</small><strong>${v}</strong></div><div class="stat"><small>Assis (faux)</small><strong>${k - v}</strong></div></div>` : `<div class="row"><div class="stat"><small>Sur votre téléphone</small><strong>Vrai = debout · Faux = assis</strong></div></div>`; }
     if (a.type === 'line' && R_) { const vals = Object.values(answers).map(x => +x.v), avg = vals.length ? Math.round(vals.reduce((s, x) => s + x, 0) / vals.length) : 0; const best = R_.ans.slice().sort((x, y) => Math.abs(x.v - q.val) - Math.abs(y.v - q.val))[0]; h += `<div class="row"><span class="big">${q.val}</span><div class="stat"><small>Moyenne de la classe</small><strong>${avg}</strong></div>${best ? `<div class="stat"><small>Le plus proche</small><strong>${esc(players[best.pid]?.name)} · ${best.v}</strong></div>` : ''}</div>`; }
     if (S.phase !== 'reveal' && S.phase !== 'scene') h += `<div class="row"><div class="meter"><i style="width:${n ? k / n * 100 : 0}%"></i></div><span class="kick" style="color:var(--mut)">${k} sur ${n} ont répondu</span></div>`;
-    if (R_) h += `<div class="why"><b>${a.type === 'line' ? 'Score : ' + q.val : q.opts ? 'Réponse ' + GAME.corners[q.ok].l : q.ok ? 'Vrai' : 'Faux'}.</b> ${esc(q.why)}</div>`;
+    if (R_) h += `<div class="why"><b>${a.type === 'line' ? 'Score : ' + q.val : q.opts ? (a.refLabel ? a.refLabel + ' : ' : 'Réponse ') + GAME.corners[q.ok].l : q.ok ? 'Vrai' : 'Faux'}.</b> ${esc(q.why)}</div>`;
   }
-  if (st.k === 'final') { h = `<div class="kick">Résultat final · à retenir</div><h2>${GAME.takeaways.map(esc).join('<br>')}</h2>`; }
+  if (st.k === 'final') { h = `<div class="kick">Résultat final · à retenir</div><h2>${GAME.takeaways.map(esc).join('<br>')}</h2>${GAME.closing ? `<div class="closing">${esc(GAME.closing)}</div>` : ''}`; }
   lo.innerHTML = h; lo.classList.toggle('on', !!h); setLowerH();
 }
 function setLowerH() { const lo = $('lower'); document.documentElement.style.setProperty('--lowerH', (lo.classList.contains('on') ? lo.offsetHeight + 24 : 24) + 'px'); }
@@ -858,7 +881,7 @@ let worldQ = false;
 const pubWorld = () => { if (worldQ) return; worldQ = true; queueMicrotask(() => { worldQ = false; net.setWorld({ ...WORLD, sid: SID }); }); };
 {
   const z = R.setZones, l = R.setLine, f = R.setFlag, sc = R.setScreen;
-  R.setZones = (show, hi = -1) => { z(show, hi); WORLD.zones = [!!show, hi]; pubWorld(); };
+  R.setZones = (show, hi = -1, n = 4) => { z(show, hi, n); WORLD.zones = [!!show, hi, n]; pubWorld(); };
   R.setLine = show => { l(show); WORLD.line = !!show; pubWorld(); };
   R.setFlag = v => { f(v); WORLD.flag = v ?? null; pubWorld(); };
   R.setScreen = lines => { sc(lines); WORLD.screen = { top: lines.top || '', main: lines.main || '', foot: lines.foot || '' }; pubWorld(); };

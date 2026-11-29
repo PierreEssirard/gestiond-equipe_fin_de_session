@@ -113,10 +113,33 @@ test('configuration : questions cohérentes', () => {
         for (const c of q.cards) { assert.ok(c.dim && c.score, 'consigne sans dimension'); for (const k of ['play', 'find', 'short']) assert.equal(c[k].length, 2, `${c.dim} : ${k} pour les deux équipes`); }
         assert.ok(q.why && q.t >= 30);
       }
-      else { assert.equal(q.opts.length, 4); assert.ok(Number.isInteger(q.ok) && q.ok >= 0 && q.ok < 4, 'bonne réponse hors A-D'); }
+      else {
+        assert.ok(q.opts.length >= 2 && q.opts.length <= 4, 'de 2 à 4 choix');
+        assert.ok(Number.isInteger(q.ok) && q.ok >= 0 && q.ok < q.opts.length, 'bonne réponse hors des choix');
+        for (const h of q.half || []) assert.ok(Number.isInteger(h) && h >= 0 && h < q.opts.length && h !== q.ok, 'réponse défendable invalide');
+        if (q.notes) assert.equal(q.notes.length, q.opts.length, 'une note par choix');
+        assert.ok(q.why, 'explication manquante');
+      }
       if (a.type === 'race') assert.ok(Array.isArray(q.scene) && q.scene.length > 0, 'course sans scène');
+      for (const [w, t] of q.scene || []) { assert.ok(['k', 'mi'].includes(w), 'acteur inconnu ' + w); assert.ok(t.length > 0); }
+      if (a.item) assert.ok(q.title && q.ask && q.opts, 'situation sans titre ou sans question');
     }
   }
+});
+test('situations : les quatre du diapo, dans l’ordre, avec leurs réponses de référence (B, C, A, B)', () => {
+  const a = GAME.acts.find(x => x.item === 'Situation');
+  assert.ok(a, 'activité des situations');
+  assert.deepEqual(a.qs.map(q => q.title), ['Un risque reste silencieux en réunion', 'Un commentaire est pris pour un reproche', 'Le partenaire souhaite construire la relation', 'Un message ambigu à distance']);
+  assert.deepEqual(a.qs.map(q => GAME.corners[q.ok].l), ['B', 'C', 'A', 'B']);
+  assert.deepEqual(a.qs.map(q => q.who), ['Arthur', 'Pierre E.', 'Pierre-Louis', 'Malcom']);
+  for (const q of a.qs) { assert.equal(q.opts.length, 3, 'A, B ou C'); assert.equal(q.t, 45, 'vote de 45 s'); assert.ok(q.scene && q.cast, 'scène jouée'); }
+});
+test('points : réponse défendable = 40 points, sans bonus ; réponse de référence = 100 et plus', () => {
+  const q = { ok: 1, half: [2] }, r = scoreRound('corners', q, [{ pid: 'a', v: 1 }, { pid: 'b', v: 2 }, { pid: 'c', v: 0 }], team);
+  assert.ok(r.okSet.has('a') && r.pts.a >= 100);
+  assert.ok(r.halfSet.has('b') && !r.okSet.has('b')); assert.equal(r.pts.b, 40);
+  assert.equal(r.pts.c, undefined); assert.ok(!r.halfSet.has('c'));
+  assert.equal(scoreRound('corners', { ok: 0 }, [{ pid: 'a', v: 1 }], team).halfSet.size, 0, 'sans half, rien de défendable');
 });
 test('répliques : profs connus et « Tabarnak » rare', () => {
   const all = JSON.stringify(LINES);
@@ -245,8 +268,13 @@ test('répliques : expressions de Philippe garanties à chaque partie, réserves
   const all = JSON.stringify(LINES);
   assert.ok(!/tabarnak/i.test(all), 'tabarnak remplacé par tabarouette');
   const count = (arr, re) => arr.filter(([, t]) => re.test(t)).length, tab = /Tabarouette/;
-  // moments toujours joués : consignes de la ligne, de la course et de la fusion à l'aveugle, bilan de la fusion (quel qu'il soit)
-  assert.ok(count(LINES.intro.line, tab) + count(LINES.intro.race, tab) + Math.min(count(LINES.matchGreat, tab), count(LINES.matchMid, tab), count(LINES.matchBad, tab)) >= 3);
+  // moments toujours joués : consignes des activités présentes, échanges des profs propres aux questions, bilan de la fusion (quel qu'il soit)
+  const types = new Set(GAME.acts.map(a => a.type));
+  let always = [...types].reduce((n, t) => n + count(LINES.intro[t] || [], tab), 0);
+  always += GAME.acts.reduce((n, a) => n + a.qs.reduce((m, q) => m + count(q.talk || [], tab), 0), 0);
+  if (types.has('match')) always += Math.min(count(LINES.matchGreat, tab), count(LINES.matchMid, tab), count(LINES.matchBad, tab));
+  assert.ok(always >= 3, `Tabarouette ${always} fois seulement`);
+  assert.ok(GAME.acts.some(a => a.type === 'line' || a.qs.some(q => q.claude)), 'la blague sur Claude a une question où passer');
   assert.deepEqual(LINES.sitDown[0], ['P', 'Tout le monde s’assoit !', 'sit']);
   const nv = [...LINES.lobby, ...LINES.final].reduce((n, [w, t]) => n + (w === 'P' ? (t.match(/vilains étudiants/g) || []).length : 0), 0);
   assert.ok(nv >= 2, 'vilains étudiants au moins 2 fois');
@@ -260,7 +288,7 @@ test('répliques : expressions de Philippe garanties à chaque partie, réserves
   }
   assert.ok(LINES.waiting.length >= GAME.acts.reduce((n, a) => n + a.qs.length, 0) - 2);
   const texts = [], walk = x => { if (Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string') texts.push(x[0] + '|' + x[1]); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
-  walk(LINES);
+  walk(LINES); GAME.acts.forEach(a => a.qs.forEach(q => walk(q.talk || [])));
   assert.equal(new Set(texts).size, texts.length, 'aucune réplique écrite deux fois');
 });
 test('prononciation : « CréH » se dit « cré » puis H, le cri n’est pas épelé', () => {

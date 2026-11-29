@@ -25,7 +25,7 @@ export const FIREBASE = {
 export const GAME = {
   title: 'Choc des cultures',
   subtitle: 'Équipe Charlie · GIN761 · Management interculturel (O. Meier)',
-  minutes: 10,
+  minutes: 15,
   teams: [
     { name: 'Stuttgart', tag: 'Daimler-Benz', color: '#3d74d6' },
     { name: 'Detroit', tag: 'Chrysler', color: '#d8453a' }
@@ -36,71 +36,90 @@ export const GAME = {
     { l: 'C', color: '#e06a9a' },
     { l: 'D', color: '#ee8434' }
   ],
+  /* Le jeu suit l'activité du diapo (écrans A1 à A5) : quatre situations, choix A, B ou C, 45 s de vote,
+     puis le résultat et l'explication par la personne qui présente la situation.
+     Champs d'une situation :
+       title, q, ask : titre de la diapo, situation, question (lus par le narrateur, affichés partout)
+       opts, ok      : les trois choix et la réponse de référence (0 = A, 1 = B, 2 = C)
+       half          : choix défendables (40 points au lieu de 100 et plus)
+       notes         : une ligne par choix, affichée au résultat ; why : l'explication du résultat
+       who, bloc     : qui présente la situation, bloc du livre
+       scene, cast   : petite scène jouée avant la question (k = Klaus, mi = Mike) et nom affiché de chacun
+       screen        : texte de l'écran de la salle pendant la scène ; talk : échange des profs pendant le vote
+       claude        : « CréH, arrête d'utiliser Claude » pendant le vote de cette situation */
   acts: [
-    { type: 'corners', name: 'Les 4 coins', bloc: 'Bloc A · Culture et styles de management',
-      rule: 'Répondez sur votre téléphone : votre avatar se déplace dans le coin choisi. Vitesse et justesse rapportent des points.',
+    { type: 'corners', item: 'Situation', refLabel: 'Réponse de référence', name: 'Quatre situations', bloc: 'Scénarios originaux de l’équipe Charlie',
+      rule: 'Pour chaque situation, regardez la scène, puis choisissez l’action que vous feriez en premier : votre avatar va en A, B ou C. 45 secondes de vote, puis le résultat et l’explication.',
       qs: [
-        { q: 'Selon Hofstede, quelle dimension mesure jusqu’où les moins puissants acceptent une répartition inégale du pouvoir ?',
-          opts: ['L’individualisme', 'La distance hiérarchique', 'Le contrôle de l’incertitude', 'La masculinité'], ok: 1, t: 20,
-          why: 'Distance hiérarchique : élevée en France (68), plus faible en Allemagne (35) et aux États-Unis (40).' },
-        { q: 'Quelle culture est la plus « profonde », apprise tôt sous forme de valeurs ?',
-          opts: ['La culture nationale', 'La culture d’entreprise', 'La culture de métier', 'La culture d’équipe'], ok: 0, t: 20,
-          why: 'La culture nationale repose sur des valeurs acquises dès l’enfance ; la culture d’entreprise, surtout sur des pratiques.' }
-      ] },
-    { type: 'line', name: 'La ligne humaine', bloc: 'Bloc A · Le modèle d’Hofstede',
-      rule: 'Estimez le score sur votre téléphone, de 0 à 100. Votre avatar se place sur la ligne. Plus vous êtes proche, plus vous gagnez.',
-      qs: [
-        { q: 'Score de la France en contrôle de l’incertitude ?', val: 86, t: 25,
-          why: '86 sur 100, un des plus élevés d’Europe. Allemagne : 65, États-Unis : 46 (scores classiques d’Hofstede).' },
-        { q: 'Score des États-Unis en individualisme ?', val: 91, t: 25,
-          why: '91 sur 100, le plus haut du classement classique d’Hofstede. France : 71, Allemagne : 67.' }
-      ] },
-    { type: 'standsit', name: 'Vrai ou faux', bloc: 'Bloc B · Diversité et conflits culturels',
-      rule: 'Vrai : votre avatar se lève. Faux : il reste assis. 15 secondes par affirmation.',
-      qs: [
-        { q: 'Une équipe multiculturelle est automatiquement plus performante qu’une équipe homogène.', ok: false, t: 15,
-          why: 'La diversité est une ressource et un risque. Mal gérée, l’équipe multiculturelle fait moins bien qu’une équipe homogène.' },
-        { q: 'L’ethnocentrisme, c’est juger les autres cultures avec les normes de la sienne.', ok: true, t: 15,
-          why: 'C’est une des erreurs classiques à l’origine des conflits culturels.' },
-        { q: 'Dans une culture à contexte fort, le message passe surtout par les mots dits explicitement.', ok: false, t: 15,
-          why: 'En contexte fort (E. T. Hall), le sens passe par l’implicite, la relation et le non-verbal.' }
-      ] },
-    { type: 'race', name: 'La course au tableau', bloc: 'Blocs C et D · Négociation et communication',
-      rule: 'Regardez la scène, puis répondez le plus vite possible. La première bonne réponse de chaque équipe court au tableau.',
-      qs: [
-        { scene: [['k', 'Guten Tag, Herr Johnson. Voici le dossier : quatre-vingts pages d’analyse.'], ['m', 'Appelle-moi Mike ! On lance le modèle vite, on corrigera en route.'], ['k', 'Sans plan validé ? C’est beaucoup trop risqué.'], ['m', 'Relax ! Le risque fait partie du jeu.']],
-          q: 'Quelle dimension d’Hofstede explique le mieux ce choc ?', opts: ['Le contrôle de l’incertitude', 'L’orientation long terme', 'La masculinité', 'L’indulgence'], ok: 0, t: 20,
-          why: 'Allemagne 65 contre États-Unis 46 : Klaus réduit l’incertitude par l’analyse et les règles, Mike la tolère.' },
-        { scene: [['m', 'Bon, on tranche maintenant : on garde mon plan.'], ['k', '…'], ['k', 'Il ne répond pas et attend la prochaine réunion.']],
-          q: 'Face à Mike, quel mode de Thomas-Kilmann Klaus adopte-t-il ?', opts: ['La compétition', 'La collaboration', 'L’évitement', 'L’accommodation'], ok: 2, t: 20,
-          why: 'L’évitement : ni ses intérêts ni ceux de Mike ne sont traités. Le conflit est reporté, pas réglé.' }
+        { title: 'Un risque reste silencieux en réunion', who: 'Arthur', bloc: 'Bloc A · Culture et styles de management',
+          cast: { k: 'Alex · coordination', mi: 'Sam · essais' },
+          scene: [['k', 'La revue est finie : on lance les essais demain.'], ['mi', 'Justement… j’ai repéré un risque dans l’essai.'], ['k', 'Pourquoi tu ne l’as pas dit en réunion ?'], ['mi', 'Contredire la responsable devant tout le monde ? C’était délicat.']],
+          q: 'Après une revue d’essais, Sam dit en privé avoir repéré un risque. Sam a hésité à contredire la responsable en réunion.',
+          ask: 'Quelle action faites-vous en premier ?',
+          opts: ['Demander à Sam de prendre la parole au prochain point.', 'Vérifier le risque maintenant, puis organiser un tour des objections.', 'Demander aux membres d’envoyer leurs réserves au responsable après chaque réunion.'],
+          ok: 1, half: [2], t: 45,
+          notes: ['Repose tout sur Sam et reporte le traitement.', 'Traite le risque, puis change la façon de demander les objections.', 'Canal utile, mais les réserves arrivent après la décision.'],
+          why: 'Deux gestes : traiter le risque tout de suite, puis changer le moment et la façon de demander les objections, par exemple « Avant de décider, je veux entendre un risque par métier. » Repères : distance hiérarchique (Meier, ch. 2), sécurité psychologique (séance 4).',
+          talk: [['P', 'Tout le monde est d’accord ? Parfait : personne n’a rien dit.'], ['M', 'Ha ha ! Justement, Philippe : un silence, ce n’est pas un accord.']] },
+        { title: 'Un commentaire est pris pour un reproche', who: 'Pierre E.', bloc: 'Bloc B · Diversité et conflits',
+          cast: { k: 'Équipe conception', mi: 'Équipe essais' },
+          scene: [['k', 'Mon commentaire sur votre plan : « À reprendre. »'], ['mi', 'À reprendre ? Ils rejettent tout notre travail !'], ['mi', 'Ils nous critiquent toujours. Je fais remonter ça à la direction.']],
+          q: 'Une équipe écrit « à reprendre » sur un plan. L’autre pense que tout son travail est rejeté et veut faire remonter le conflit.',
+          ask: 'Vous coordonnez les deux équipes : que faites-vous d’abord ?',
+          opts: ['Faire arbitrer tout de suite par les deux responsables.', 'Reprendre l’ensemble du plan avant de demander un avis.', 'Demander quel point bloque et confirmer le critère attendu.'],
+          ok: 2, half: [0], t: 45,
+          notes: ['Utile si le désaccord persiste ou devient urgent.', 'Crée du retravail sur une simple hypothèse.', 'Vérifie le sens avant de décider.'],
+          why: 'Le seul fait certain, c’est le commentaire. On demande : « Le plan entier, ou une hypothèse précise ? Quel critère n’est pas respecté ? » On intervient entre le fait et le jugement. Repères : Meier, ch. 4 ; séances 7 et 8.',
+          talk: [['P', '« À reprendre. » Deux mots, et voilà deux équipes en guerre.'], ['M', 'Ha ! Avant de juger, on vérifie ce que l’autre voulait dire.']] },
+        { title: 'Le partenaire souhaite construire la relation', who: 'Pierre-Louis', bloc: 'Bloc C · Organisation et négociation',
+          cast: { k: 'Votre équipe', mi: 'Le partenaire' },
+          scene: [['k', 'Voici le contrat. On doit revoir les clauses d’ici vendredi.'], ['mi', 'Avant les clauses, j’aimerais rencontrer votre équipe technique.'], ['mi', 'Comment nos équipes vont-elles travailler ensemble ?']],
+          q: 'Votre équipe doit revoir le contrat d’ici vendredi. Le partenaire veut d’abord parler de la coopération et rencontrer l’équipe technique.',
+          ask: 'Quelle première réponse proposez-vous ?',
+          opts: ['Proposer un échange sur la coopération et fixer une revue des clauses avec les décideurs.', 'Envoyer le contrat dès maintenant et demander des commentaires avant vendredi.', 'Reporter les clauses à une rencontre ultérieure sans fixer de date.'],
+          ok: 0, half: [1, 2], t: 45, claude: true,
+          notes: ['Répond aux deux besoins : la relation et le calendrier.', 'Prépare les clauses, mais répond peu au besoin exprimé.', 'Fait place à la relation, mais sans date.'],
+          why: 'On rencontre d’abord les personnes qui exécuteront le projet, et on fixe dès maintenant la revue des clauses avec ceux qui peuvent valider. Avant, pendant, après : intérêts et décideurs, relation et rythme, puis suivi écrit. Repère : Meier, ch. 6.' },
+        { title: 'Un message ambigu à distance', who: 'Malcom', bloc: 'Bloc D · Équipe et communication',
+          cast: { k: 'Site B · essais', mi: 'Collègue du site A' },
+          screen: { top: '# essais-site-B · 16 h 02', main: '« Ça devrait aller pour demain. »', foot: 'Message reçu sur le canal de l’équipe' },
+          scene: [['mi', 'Ça devrait aller pour demain.'], ['k', 'Parfait ! Je réserve l’équipe d’essais pour demain matin.']],
+          q: 'À 16 h, un collègue écrit « Ça devrait aller pour demain ». Un autre site s’apprête à réserver une équipe pour les essais.',
+          ask: 'Comment réagissez-vous avant qu’il engage ses ressources ?',
+          opts: ['Réserver l’équipe en considérant la date comme confirmée.', 'Vérifier le livrable, l’heure, le blocage éventuel et la confirmation.', 'Attendre demain matin avant de poser une question.'],
+          ok: 1, t: 45,
+          notes: ['Réservation prématurée sur une simple estimation.', 'Transforme l’estimation en confirmation vérifiable.', 'Perd une demi-journée pour réagir.'],
+          why: '« Ça devrait aller » peut être une estimation. On confirme : quel livrable, à quelle heure et dans quel fuseau, quel blocage possible ? Si le doute persiste, un court appel, puis la décision écrite. Repères : Meier, ch. 8 ; séances 7 et 12.',
+          talk: [['P', 'Ça devrait aller pour demain.'], ['M', 'Ha ! Philippe, ça veut dire oui, ou ça veut dire peut-être ?'], ['P', 'Ça devrait aller.']] }
       ] },
     /* Fusion à l'aveugle : tout le monde se lève. Chaque téléphone donne une consigne secrète (play : à jouer en discutant,
        find : qui chercher). Le binôme est quelqu'un de l'autre équipe qui a la même consigne, donc le comportement opposé.
-       Indice 0 = Stuttgart (Daimler, Allemagne), 1 = Detroit (Chrysler, États-Unis). Pour changer le contenu, modifiez cards. */
-    { type: 'match', name: 'La fusion à l’aveugle', bloc: 'Cas fil rouge · Daimler-Chrysler',
+       Indice 0 = Stuttgart (Daimler), 1 = Detroit (Chrysler). Les écarts viennent du cas (diapo 16). */
+    { type: 'match', name: 'La fusion à l’aveugle', bloc: 'Cas Daimler-Chrysler · 1998',
       rule: 'Tout le monde se lève ! Votre téléphone vous donne une consigne secrète : jouez-la en discutant, sans la dire. Trouvez quelqu’un de l’autre équipe qui joue l’opposé, puis entrez son prénom. Vous avez 60 secondes.',
       qs: [
         { q: 'Levez-vous et trouvez votre miroir culturel dans l’autre équipe !', t: 60,
           cards: [
-            { dim: 'Contrôle de l’incertitude', score: 'Allemagne 65 · États-Unis 46', short: ['tout planifier', 'tout improviser'],
-              play: ['Vous voulez tout planifier : demandez l’ordre du jour, l’heure exacte, les règles.', 'Vous improvisez tout : « On verra bien ! », « On teste et on corrige ! »'],
-              find: ['quelqu’un de Detroit qui improvise tout', 'quelqu’un de Stuttgart qui veut tout planifier'] },
-            { dim: 'Individualisme', score: 'Allemagne 67 · États-Unis 91', short: ['« nous »', '« moi, je »'],
-              play: ['Vous parlez toujours au « nous » : votre équipe, votre service, vos collègues.', 'Vous ne parlez que de vous : « Moi, je… », vos réussites, vos projets.'],
-              find: ['quelqu’un de Detroit qui ne parle que de lui', 'quelqu’un de Stuttgart qui parle toujours au « nous »'] },
-            { dim: 'Style de management (Daimler-Chrysler)', score: 'Daimler formel · Chrysler informel', short: ['très formel', 'très décontracté'],
-              play: ['Vous êtes très formel : « Guten Tag », poignée de main, vouvoiement, « Monsieur le directeur ».', 'Vous êtes très décontracté : « Hey ! », tape dans la main, tutoiement, prénoms.'],
-              find: ['quelqu’un de Detroit très décontracté', 'quelqu’un de Stuttgart très formel'] }
+            { dim: 'Standardisation ou flexibilité', score: 'Daimler : une norme commune · Chrysler : l’adaptation', short: ['une seule norme', 'du cas par cas'],
+              play: ['Vous voulez une seule norme pour tout : « Même pièce, même procédure, partout. »', 'Vous adaptez tout au cas par cas : « Chaque modèle est différent, on s’ajuste ! »'],
+              find: ['quelqu’un de Detroit qui adapte tout au cas par cas', 'quelqu’un de Stuttgart qui veut une seule norme pour tout'] },
+            { dim: 'Qualité technique ou réponse rapide', score: 'Daimler : la qualité technique · Chrysler : la rapidité', short: ['valider d’abord', 'lancer vite'],
+              play: ['Vous ne lancez rien sans essais complets : « On valide d’abord, on lance ensuite. »', 'Vous voulez sortir vite : « On lance maintenant, on corrigera en route ! »'],
+              find: ['quelqu’un de Detroit qui veut lancer tout de suite', 'quelqu’un de Stuttgart qui veut tout valider avant'] },
+            { dim: 'Intégration ou sous-traitance', score: 'Daimler : tout en interne · Chrysler : des fournisseurs', short: ['tout en interne', 'tout sous-traiter'],
+              play: ['Vous voulez tout faire en interne : « Nos ingénieurs, nos usines, notre savoir-faire. »', 'Vous confiez tout à des fournisseurs : « Un partenaire le fera plus vite et moins cher ! »'],
+              find: ['quelqu’un de Detroit qui veut tout sous-traiter', 'quelqu’un de Stuttgart qui veut tout faire en interne'] }
           ],
-          why: 'Chaque consigne était une vraie différence entre l’Allemagne et les États-Unis. Pour fusionner, il faut d’abord reconnaître la culture de l’autre au lieu de la juger : Daimler et Chrysler ne l’ont jamais fait.' }
+          why: 'Trois vrais écarts de méthode entre Daimler et Chrysler. Annoncer une « fusion entre égaux » ne suffit pas : il faut clarifier qui décide, tester des critères communs sur un projet pilote et prendre le temps de comprendre les méthodes de l’autre.' }
       ] }
   ],
+  /* écran final (diapo 22) */
   takeaways: [
-    'La culture ne disparaît pas dans une fusion : elle se gère.',
-    'La diversité devient une force quand on nomme les différences.',
-    'Équipe multiculturelle : clarifier les rôles et oser dire les vraies choses.'
-  ]
+    'Observer les habitudes : mes repères, vos repères.',
+    'Vérifier les interprétations : un fait, une question, puis une décision.',
+    'Construire des règles communes : qui décide, qui est consulté, avant quand.'
+  ],
+  closing: 'Comment saurons-nous que nous avons tous compris la même décision ?'
 };
 
 /* ---------- Voix ElevenLabs (générées à l'avance par tools/generer-voix.mjs) ----------
@@ -142,9 +161,10 @@ export const PROFS = {
    Chaque entrée est un petit échange : une liste de [qui, texte] joués à la suite.
    Aucune réplique ne revient deux fois dans une partie : chaque réserve est tirée sans remise
    (great, mid, bad : au moins 9 échanges, autant que de questions hors fusion ; waiting : une par question).
-   Expressions fétiches de Philippe, à des moments fixes : « Tabarouette » (consignes de la ligne et de la course,
-   fin de la fusion, course gagnée), « vilains étudiants » (accueil et fin), « CréH, arrête d’utiliser Claude »
-   (première question de la ligne), « YOUHOUUUUU » à la première bonne réponse majoritaire (gros plan, saut).
+   Expressions fétiches de Philippe, à des moments fixes : « Tabarouette » (consignes des situations et de la fusion,
+   fin de la fusion), « vilains étudiants » (accueil et fin), « CréH, arrête d’utiliser Claude »
+   (pendant la situation marquée claude), « YOUHOUUUUU » à la première bonne réponse majoritaire (gros plan, saut).
+   Pendant le vote d'une situation, les profs disent son échange talk ; à défaut, une réplique de waiting.
    great : ≥ 75 % de bonnes réponses · mid : 40 à 75 % · bad : < 40 % · none : personne n'a répondu */
 export const LINES = {
   lobby: [
@@ -161,13 +181,13 @@ export const LINES = {
     [['M', 'Si le code ne fonctionne pas, demandez à votre voisin. C’est déjà du travail d’équipe.'], ['P', 'Et si votre voisin ne répond pas, c’est une culture à contexte fort.']]
   ],
   intro: {
-    corners: [['P', 'Premier jeu : les quatre coins. Ne suivez pas forcément votre voisin.'], ['M', 'Exactement. Réfléchissez avant de choisir.']],
+    corners: [['P', 'Tabarouette, quatre vraies situations de projet ! Ici, pas de piège : seulement des choix.'], ['M', 'Et parfois plusieurs réactions raisonnables. L’important, c’est de savoir pourquoi vous commencez par celle-là.']],
     line: [['M', 'Une estimation, ça se justifie. Pensez aux scores d’Hofstede vus en classe.'], ['P', 'Tabarouette, des chiffres ! Si vous n’avez aucune idée, visez le milieu. Ça marche rarement.'], ['M', 'Ha ha ! Ne l’écoutez pas. Fiez-vous plutôt à votre cours.']],
     standsit: [['P', 'Vrai ou faux. Simple, rapide, sans appel.'], ['M', 'Lisez bien la phrase : un seul mot peut tout changer.']],
     race: [['M', 'Observez bien la scène. Un conflit mal nommé est un conflit qui revient.'], ['P', 'Tabarouette, une course ! Soyez rapides : ici, la vitesse compte aussi.']],
     match: [['P', 'Dernière épreuve : tout le monde debout. Tabarouette, ça va bouger !'], ['M', 'Lisez bien votre consigne secrète, et écoutez comment les autres parlent : c’est là qu’est l’indice.']]
   },
-  /* pendant la première question de la ligne (des chiffres qu'on pourrait chercher en ligne) */
+  /* pendant le vote de la situation marquée claude (sinon, la première question) */
   claude: [['P', 'Je vois des téléphones qui chauffent… CréH, arrête d’utiliser Claude !'], ['M', 'Ha ha ha ! Il vous a à l’œil, je vous préviens.']],
   /* fusion à l'aveugle : à 30 et 10 secondes de la fin, puis à l'alarme (Philippe crie, en gros plan) */
   waitMatch: [['P', 'Plus que trente secondes ! Trouvez votre miroir dans l’autre équipe !']],

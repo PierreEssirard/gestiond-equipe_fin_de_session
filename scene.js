@@ -738,7 +738,8 @@ export function createClassroom(canvas, opts = {}) {
     if (fps < 42 && lvl < levels.length - 1 && !capped) { last = { fps, lvl }; setLevel(lvl + 1); }
     else if (fps > 57 && lvl > 0) { capped = false; setLevel(lvl - 1); }
   }
-  function setZones(show, hi = -1) { zoneMeshes.forEach((m, i) => { m.visible = show; m.userData.hi = i === hi; m.material.opacity = hi < 0 || i === hi ? 1 : .3; }); }
+  /* n : nombre de choix (trois zones A, B, C pour les situations) */
+  function setZones(show, hi = -1, n = zoneMeshes.length) { zoneMeshes.forEach((m, i) => { m.visible = !!show && i < n; m.userData.hi = i === hi; m.material.opacity = hi < 0 || i === hi ? 1 : .3; }); }
   function setLine(show) { lineMesh.visible = show; }
   function setFlag(v) {
     if (v === null || v === undefined) { flag.visible = false; return; }
