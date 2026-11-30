@@ -18,8 +18,8 @@ export const spoken = t => t.replace(/[«»]/g, '').replace(/(\d+(?:,\d+)?) ?G\$
 export const NARR = {
   welcome: 'Bienvenue dans Choc des cultures. Scannez le code à l’écran avec votre téléphone pour rejoindre la partie.',
   intro: (i, a) => `Activité ${i + 1} : ${a.name}. ${a.rule}`,
-  /* une situation : « Situation 2. Titre. Situation. Question ? » ; sinon la question seule */
-  question: (a, q, i = 0) => a.item ? `${a.item} ${i + 1}. ${q.title}. ${q.q} ${q.ask}` : (a.type === 'standsit' ? 'Vrai ou faux ? ' : '') + q.q,
+  /* une situation du diapo : « Situation 2. Titre. Situation. Question ? » ; sinon la question seule */
+  question: (a, q) => q.sit ? `Situation ${q.sit}. ${q.title}. ${q.q} ${q.ask}` : (a.type === 'standsit' ? 'Vrai ou faux ? ' : '') + q.q,
   reveal: (a, q, corners) => a.type === 'line' ? `Le score était de ${q.val}.` : a.type === 'standsit' ? `C’était ${q.ok ? 'vrai' : 'faux'}.` : a.type === 'match' ? null
     : a.refLabel ? `${a.refLabel} : ${corners[q.ok].l}. ${q.opts[q.ok]}` : `Bonne réponse : ${corners[q.ok].l}, ${q.opts[q.ok]}.`,
   final: (w, teams) => w < 0 ? 'Égalité parfaite ! La fusion est réussie.' : teams[w].name + ' remporte la partie !'

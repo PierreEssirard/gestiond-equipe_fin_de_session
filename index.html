@@ -168,12 +168,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=25';
-import { connect } from './net.js?v=25';
-import { keyFor, spoken, NARR } from './voices.js?v=25';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore } from './logic.js?v=25';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR } from './scene.js?v=25';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=25';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=26';
+import { connect } from './net.js?v=26';
+import { keyFor, spoken, NARR } from './voices.js?v=26';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore } from './logic.js?v=26';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR } from './scene.js?v=26';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=26';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -276,6 +276,8 @@ let baseCam = 'lobby';
 function setCam(k) { baseCam = k; if (!saying) R.cam(k); }
 
 /* ---------- étapes ---------- */
+/* nombre de situations du diapo réparties dans les activités (« Situation 3 sur 4 ») */
+const SIT_N = GAME.acts.reduce((n, a) => n + a.qs.filter(q => q.sit).length, 0);
 const steps = [{ k: 'lobby' }];
 GAME.acts.forEach((a, ai) => { steps.push({ k: 'intro', ai }); a.qs.forEach((q, qi) => steps.push({ k: 'q', ai, qi })); });
 steps.push({ k: 'final' });
@@ -289,8 +291,8 @@ let spotTaken = [...PROF_SPOTS];
 
 function publish(extra = {}) {
   const st = cur(), o = { gid: S.gid, step: S.step, kind: st.k, phase: S.phase || null, key: KEY(), teams: GAME.teams.map(t => t.name), v: Date.now() };
-  if (st.ai !== undefined) { const a = act(); o.act = { i: st.ai, n: GAME.acts.length, name: a.name, rule: a.rule, type: a.type, item: a.item || null, refLabel: a.refLabel || null }; }
-  if (st.k === 'q') { const q = qq(); o.q = { text: q.q, title: q.title || null, ask: q.ask || null, opts: q.opts || null, t: q.t, idx: st.qi, n: act().qs.length, type: act().type }; if (S.phase === 'reveal') o.reveal = { ok: q.ok ?? null, val: q.val ?? null, half: q.half || null, why: q.why };
+  if (st.ai !== undefined) { const a = act(); o.act = { i: st.ai, n: GAME.acts.length, name: a.name, rule: a.rule, type: a.type, refLabel: a.refLabel || null }; }
+  if (st.k === 'q') { const q = qq(); o.q = { text: q.q, title: q.title || null, ask: q.ask || null, sit: q.sit || null, sitN: SIT_N, opts: q.opts || null, t: q.t, idx: st.qi, n: act().qs.length, type: act().type }; if (S.phase === 'reveal') o.reveal = { ok: q.ok ?? null, val: q.val ?? null, half: q.half || null, why: q.why };
     if (act().type === 'match' && S.match) o.match = { cards: S.match.cards, pairs: S.match.pairs.map(p => [p[0], p[1]]), miss: S.match.miss }; }
   net.setState(Object.assign(o, extra));
 }
@@ -348,14 +350,15 @@ function enter() {
 function qScreen() {
   const a = act(), q = qq(), st = cur();
   if (a.type === 'match') return { top: a.name, main: q.q, foot: 'Entrez le prénom de votre binôme sur votre téléphone' };
-  if (a.item) return { top: `${a.item} ${st.qi + 1} sur ${a.qs.length}${q.who ? ' · ' + q.who : ''}`, main: q.title, foot: 'Répondez sur votre téléphone : A, B ou C · code ' + ROOM };
+  if (q.sit) return { top: `Situation ${q.sit} sur ${SIT_N}${q.who ? ' · ' + q.who : ''}`, main: q.title, foot: 'Répondez sur votre téléphone : A, B ou C · code ' + ROOM };
   return { top: `${a.name} · question ${st.qi + 1}`, main: q.q, foot: 'Répondez sur votre téléphone · code ' + ROOM };
 }
 function openQ() {
   const q = qq(), a = act(), st = cur(); S.phase = 'open';
   if (a.type === 'match') startMatch();
   startTimer(q.t || 20); publish(); render();
-  hush(); narrate(NARR.question(a, q, st.qi));
+  if (a.type === 'race') R.setZones(true, -1, q.opts.length);         // course : chacun va aussi dans la zone de son choix
+  hush(); narrate(NARR.question(a, q));
   if (bots.length) scheduleBots();
   if (a.type === 'match') return;      // fusion à l'aveugle : remarques à 30 et 10 secondes de la fin (voir frame)
   /* une fois la question lue : une remarque des profs (sous-titrée, sans changer de caméra) */
@@ -401,7 +404,7 @@ function onAnswers(v) {
   if (type === 'match') return matchAnswers();
   const fresh = Object.entries(answers).filter(([pid, a]) => !(prev[pid] && prev[pid].v === a.v) && avatars.has(pid)).sort((x, y) => (x[1].t || 0) - (y[1].t || 0));
   for (const [pid, a] of fresh) {
-    if (type === 'corners') { const z = freeSpot(ZONES[a.v] || ZONES[0], spotTaken); spotTaken.push(z); R.moveTo(pid, z.x, z.z, { face: Math.atan2(-z.x, -z.z) }); }
+    if (type === 'corners' || type === 'race') { const z = freeSpot(ZONES[a.v] || ZONES[0], spotTaken); spotTaken.push(z); R.moveTo(pid, z.x, z.z, { face: Math.atan2(-z.x, -z.z) }); }
     if (type === 'line') { const l = freeSpot({ x: lineX(+a.v), z: LINE_Z }, spotTaken, { wx: 3 }); spotTaken.push(l); R.moveTo(pid, l.x, l.z, { face: Math.PI }); }
     if (type === 'standsit') { const s = homeOf(pid); if (a.v === true) R.moveTo(pid, s.x, s.z + .42, { direct: true, face: Math.PI }); }
   }
@@ -502,7 +505,7 @@ function reveal() {
   S.result = { ans, okSet, pts, extra, n: L.length };
   publish({ result: { firsts: extra.firsts || null } });
   // réactions
-  if (a.type === 'corners') R.setZones(true, q.ok, q.opts.length);
+  if (a.type === 'corners' || a.type === 'race') R.setZones(true, q.ok, q.opts.length);
   if (a.type === 'line') R.setFlag(q.val);
   ans.forEach(x => { if (!halfSet.has(x.pid)) R.react(x.pid, okSet.has(x.pid) ? 'cheer' : 'sad', 4); });
   if (a.type === 'race' && extra.firsts) extra.firsts.forEach((pid, i) => setTimeout(() => R.moveTo(pid, i ? 1.2 : -.4, -4.6, { face: 0 }), 600));
@@ -760,11 +763,11 @@ function render() {
     }
   } else if (st.k === 'q') {
     const a = act(), q = qq(), n = plist().length, k = Object.keys(answers).length, R_ = S.phase === 'reveal' ? S.result : null;
-    const where = a.item ? `${a.item} ${st.qi + 1} sur ${a.qs.length}${q.bloc ? ' · ' + q.bloc : ''}${q.who ? ' · ' + q.who : ''}` : `${a.name} · question ${st.qi + 1} sur ${a.qs.length}`;
-    h = `<div class="kick">${esc(where)}${S.phase === 'scene' ? ' · regardez la scène' : S.phase === 'closed' ? ' · temps écoulé' : ''}</div><h2>${esc(a.item ? q.title : q.q)}</h2>`;
+    const where = q.sit ? `${a.name} · situation ${q.sit} sur ${SIT_N}${q.bloc ? ' · ' + q.bloc : ''}${q.who ? ' · ' + q.who : ''}` : `${a.name} · question ${st.qi + 1} sur ${a.qs.length}`;
+    h = `<div class="kick">${esc(where)}${S.phase === 'scene' ? ' · regardez la scène' : S.phase === 'closed' ? ' · temps écoulé' : ''}</div><h2>${esc(q.sit ? q.title : q.q)}</h2>`;
     /* situation : le texte et la question (pendant la scène, le titre seul pour laisser voir les personnages) */
-    if (a.item && !R_ && S.phase !== 'scene') h += `<p class="sit">${esc(q.q)} <b>${esc(q.ask)}</b></p>`;
-    if (q.opts && !(a.item && S.phase === 'scene')) {
+    if (q.sit && !R_ && S.phase !== 'scene') h += `<p class="sit">${esc(q.q)} <b>${esc(q.ask)}</b></p>`;
+    if (q.opts && !(q.sit && S.phase === 'scene')) {
       const cnt = q.opts.map(() => 0); Object.values(answers).forEach(x => { if (cnt[x.v] !== undefined) cnt[x.v]++; }); const tot = Math.max(1, k), half = q.half || [];
       h += `<div class="opts" style="--n:${q.opts.length}">${q.opts.map((o, i) => { const C = GAME.corners[i], cls = R_ ? (i === q.ok ? 'ok' : half.includes(i) ? 'half' : 'no') : ''; return `<div class="opt ${cls}" style="--c:${C.color}"><span class="l">${C.l}</span><span>${esc(o)}${R_ && q.notes ? `<small class="note">${i === q.ok ? '✓ ' : half.includes(i) ? '≈ ' : '✗ '}${esc(q.notes[i])}</small>` : ''}</span>${R_ ? `<em>${Math.round(cnt[i] / tot * 100)} %</em><i style="width:${cnt[i] / tot * 100}%"></i>` : ''}</div>`; }).join('')}</div>`;
     }

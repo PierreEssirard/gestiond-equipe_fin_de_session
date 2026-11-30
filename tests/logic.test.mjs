@@ -122,17 +122,21 @@ test('configuration : questions cohérentes', () => {
       }
       if (a.type === 'race') assert.ok(Array.isArray(q.scene) && q.scene.length > 0, 'course sans scène');
       for (const [w, t] of q.scene || []) { assert.ok(['k', 'mi'].includes(w), 'acteur inconnu ' + w); assert.ok(t.length > 0); }
-      if (a.item) assert.ok(q.title && q.ask && q.opts, 'situation sans titre ou sans question');
+      if (q.sit) assert.ok(q.title && q.ask && q.opts && q.who, 'situation sans titre, question ou présentateur');
     }
   }
 });
 test('situations : les quatre du diapo, dans l’ordre, avec leurs réponses de référence (B, C, A, B)', () => {
-  const a = GAME.acts.find(x => x.item === 'Situation');
-  assert.ok(a, 'activité des situations');
-  assert.deepEqual(a.qs.map(q => q.title), ['Un risque reste silencieux en réunion', 'Un commentaire est pris pour un reproche', 'Le partenaire souhaite construire la relation', 'Un message ambigu à distance']);
-  assert.deepEqual(a.qs.map(q => GAME.corners[q.ok].l), ['B', 'C', 'A', 'B']);
-  assert.deepEqual(a.qs.map(q => q.who), ['Arthur', 'Pierre E.', 'Pierre-Louis', 'Malcom']);
-  for (const q of a.qs) { assert.equal(q.opts.length, 3, 'A, B ou C'); assert.equal(q.t, 45, 'vote de 45 s'); assert.ok(q.scene && q.cast, 'scène jouée'); }
+  const sits = GAME.acts.flatMap(a => a.qs.filter(q => q.sit).map(q => ({ ...q, type: a.type })));
+  assert.deepEqual(sits.map(q => q.sit), [1, 2, 3, 4], 'numérotées dans l’ordre du diapo');
+  assert.deepEqual(sits.map(q => q.title), ['Un risque reste silencieux en réunion', 'Un commentaire est pris pour un reproche', 'Le partenaire souhaite construire la relation', 'Un message ambigu à distance']);
+  assert.deepEqual(sits.map(q => GAME.corners[q.ok].l), ['B', 'C', 'A', 'B']);
+  assert.deepEqual(sits.map(q => q.who), ['Arthur', 'Pierre E.', 'Pierre-Louis', 'Malcom']);
+  for (const q of sits) { assert.equal(q.opts.length, 3, 'A, B ou C'); assert.equal(q.t, 45, 'vote de 45 s'); assert.ok(['corners', 'race'].includes(q.type)); }
+});
+test('activités : les cinq jeux, deux questions au plus chacun', () => {
+  assert.deepEqual(GAME.acts.map(a => a.type), ['corners', 'line', 'standsit', 'race', 'match']);
+  for (const a of GAME.acts) assert.ok(a.qs.length >= 1 && a.qs.length <= 2, `${a.name} : ${a.qs.length} questions`);
 });
 test('points : réponse défendable = 40 points, sans bonus ; réponse de référence = 100 et plus', () => {
   const q = { ok: 1, half: [2] }, r = scoreRound('corners', q, [{ pid: 'a', v: 1 }, { pid: 'b', v: 2 }, { pid: 'c', v: 0 }], team);

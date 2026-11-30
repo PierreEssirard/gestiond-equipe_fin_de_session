@@ -129,26 +129,28 @@ sans rien générer ; `--force` régénère tout (changement de voix).
 
 Les navigateurs bloquent le son tant qu'on n'a pas cliqué sur la page : cliquez une fois sur l'écran d'accueil (ou appuyez sur F pour le plein écran) avant que la classe arrive.
 
-## 5. Déroulement (environ 14 minutes, connexion comprise)
+## 5. Déroulement (environ 18 minutes, connexion comprise)
 
-Le jeu suit l'activité du diapo (écrans A1 à A5) : les quatre situations, dans le même ordre, avec les mêmes choix
-et les mêmes réponses de référence. Le vote à main levée de l'annexe reste donc un plan de secours équivalent.
+Cinq activités, deux questions au plus chacune, toutes tirées du diapo de l'équipe Charlie. Les quatre situations de
+l'activité du diapo (écrans A2 à A5 : mêmes choix A, B ou C, mêmes réponses de référence) sont jouées dans les coins
+(situations 1 et 2) et dans la course au tableau (situations 3 et 4) : le vote à main levée de l'annexe reste un plan
+de secours équivalent.
 
-| # | Activité | Bloc | Présente | Mécanique |
-|---|---|---|---|---|
-| 1 | Situation 1 · Un risque reste silencieux en réunion | A · Culture et styles de management | Arthur | Scène, puis choix A, B ou C : l'avatar va dans la zone choisie. Référence B |
-| 1 | Situation 2 · Un commentaire est pris pour un reproche | B · Diversité et conflits | Pierre E. | Idem. Référence C |
-| 1 | Situation 3 · Le partenaire souhaite construire la relation | C · Organisation et négociation | Pierre-Louis | Idem. Référence A |
-| 1 | Situation 4 · Un message ambigu à distance | D · Équipe et communication | Malcom | Idem (le message s'affiche sur l'écran de la salle). Référence B |
-| 2 | La fusion à l'aveugle | Cas Daimler-Chrysler · 1998 | | Tout le monde se lève. Chaque téléphone donne une consigne secrète tirée du cas (norme ou adaptation, qualité ou rapidité, interne ou sous-traitance) ; on cherche dans l'autre équipe la personne qui joue l'opposé. 60 secondes, alarme, « Tout le monde s'assoit ! », bilan en % |
+| # | Activité | Questions | Mécanique |
+|---|---|---|---|
+| 1 | Les trois coins | Situation 1 · Un risque reste silencieux en réunion (Arthur, réf. B) · Situation 2 · Un commentaire est pris pour un reproche (Pierre E., réf. C) | Choix A, B ou C, l'avatar va dans le coin choisi. 45 s de vote |
+| 2 | La ligne humaine | Score d'Hofstede de l'Allemagne en contrôle de l'incertitude (65, diapo 5) · Note de franchise de l'équipe Charlie à mi-session (56, diapo 19) | Curseur 0-100, l'avatar se place sur la ligne |
+| 3 | Vrai ou faux | Les dimensions d'Hofstede décrivent chaque personne (faux, diapo 5) · Modèle ethnocentrique : le siège diffuse ses méthodes (vrai, diapo 11) | Vrai = l'avatar se lève, faux = il reste assis |
+| 4 | La course au tableau | Situation 3 · Le partenaire souhaite construire la relation (Pierre-Louis, réf. A) · Situation 4 · Un message ambigu à distance (Malcom, réf. B) | Scène jouée par deux personnages, puis choix A, B ou C : l'avatar va dans la zone choisie, la première bonne réponse de chaque équipe court au tableau |
+| 5 | La fusion à l'aveugle | Écarts de méthode Daimler-Chrysler (diapo 16) | Tout le monde se lève. Consigne secrète sur le téléphone, on cherche dans l'autre équipe la personne qui joue l'opposé. 60 secondes, alarme, « Tout le monde s'assoit ! », bilan en % |
 
-Pour chaque situation : une courte scène jouée par deux personnages, puis le narrateur lit la situation et les 45 secondes
-de vote commencent (les profs commentent pendant le vote). Au résultat, l'écran montre la réponse de référence,
-une ligne d'explication sous chaque choix et le pourcentage de la classe : la personne qui présente enchaîne avec son
-explication, puis appuie sur Suivant.
+Pour chaque situation, le narrateur lit la situation et la question (après la scène, pour la course), puis les profs
+commentent pendant le vote. Au résultat, l'écran montre la réponse de référence, une ligne d'explication sous chaque
+choix et le pourcentage de la classe : la personne qui présente enchaîne avec son explication, puis appuie sur Suivant.
 
-**Points** : réponse de référence 100 + bonus de vitesse jusqu'à 50 · réponse défendable (par exemple « utile, mais
-trop tard ») 40 · fusion à l'aveugle : 100 par binôme, + jusqu'à 50 pour les premiers binômes.
+**Points** : bonne réponse ou réponse de référence 100 + bonus de vitesse jusqu'à 50 · réponse défendable (par exemple
+« utile, mais trop tard ») 40 · ligne humaine : jusqu'à 150 selon l'écart · course : +50 au premier juste de chaque
+équipe · fusion à l'aveugle : 100 par binôme, + jusqu'à 50 pour les premiers binômes.
 Le score d'équipe est la **moyenne** par joueur, pour que des équipes de tailles différentes restent comparables.
 
 ## 6. Modifier le contenu
@@ -157,7 +159,7 @@ Tout se trouve dans `config.js` : situations, explications, durées (`t`, en sec
 
 ### Les situations
 
-Chaque situation de l'activité 1 a : `title`, `q` et `ask` (titre, situation et question, lus par le narrateur),
+Chaque situation (dans les coins et la course) a : `sit` (son numéro dans le diapo), `title`, `q` et `ask` (titre, situation et question, lus par le narrateur),
 `opts` et `ok` (les choix et la réponse de référence, 0 = A), `half` (choix défendables, 40 points), `notes` (une ligne
 par choix, affichée au résultat), `why` (l'explication), `who` et `bloc` (qui présente, bloc du livre), `scene` et `cast`
 (la petite scène et le nom affiché des deux personnages), `screen` (texte de l'écran de la salle pendant la scène) et

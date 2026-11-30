@@ -101,11 +101,11 @@ input[type=range]{width:100%;height:56px;accent-color:var(--acc)}
 <main id="m"><div class="state"><p class="mut">Connexion…</p></div></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME } from './config.js?v=25';
-import { connect } from './net.js?v=25';
-import { pruneSent, phoneMode, hash, sampleSnaps, makeClock } from './logic.js?v=25';
-import { genreDuPrenom } from './prenoms.js?v=25';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=25';
+import { GAME } from './config.js?v=26';
+import { connect } from './net.js?v=26';
+import { pruneSent, phoneMode, hash, sampleSnaps, makeClock } from './logic.js?v=26';
+import { genreDuPrenom } from './prenoms.js?v=26';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=26';
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
 const typo = s => s.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
@@ -137,7 +137,7 @@ async function start() {
   async function boot3d() {
     if (V || booting || !want3d) return; booting = true;
     try {
-      const mod = await import('./scene.js?v=25');
+      const mod = await import('./scene.js?v=26');
       V = makeView(mod);
     } catch (e) { console.warn('3D indisponible', e); want3d = false; }
     booting = false; render(); if (V) V.sync();
@@ -270,7 +270,7 @@ async function start() {
     sent[state.key] = v; saveSent(); net.answer(state.key, pid, v); try { navigator.vibrate && navigator.vibrate(30); } catch (e) { } render();
   }
   const label = v => { const q = state.q; if (q.type === 'line') return v; if (q.type === 'standsit') return v ? 'Vrai' : 'Faux'; return GAME.corners[v].l + ' · ' + q.opts[v]; };
-  const qKick = (s, q) => s.act.item ? `${s.act.item} ${q.idx + 1} sur ${q.n}` : `${s.act.name} · question ${q.idx + 1} sur ${q.n}`;
+  const qKick = (s, q) => q.sit ? `Situation ${q.sit} sur ${q.sitN}` : `${s.act.name} · question ${q.idx + 1} sur ${q.n}`;
   const short = v => { const q = state.q; if (q.type === 'line') return String(v); if (q.type === 'standsit') return v ? 'Vrai' : 'Faux'; return GAME.corners[v].l; };
 
   function render() {
@@ -296,9 +296,9 @@ async function start() {
     const q = s.q, mine = sent[s.key];
     if (q && q.type === 'match') return renderMatch(s, q, T, D, done);
     if (s.phase === 'scene') {
-      const nx = s.act.item ? 'Les choix arrivent juste après.' : 'La question arrive juste après : soyez rapide !';
+      const nx = q && q.sit ? 'Les choix arrivent juste après' + (q.type === 'race' ? ' : soyez rapide !' : '.') : 'La question arrive juste après : soyez rapide !';
       if (D) return done(`<div class="card">${q && q.title ? `<h2>${esc(q.title)}</h2>` : ''}<p class="mut">Regardez la scène. ${nx}</p></div>`, false, 'Regardez la scène');
-      return done(`<div class="kick">${esc(s.act.item ? `${s.act.item} ${q.idx + 1} sur ${q.n}` : s.act.name)}</div><div class="state"><span class="pill">Scène</span><h2>${esc(q && q.title ? q.title : 'Regardez la scène à l’écran…')}</h2><p class="mut">Regardez la scène à l’écran. ${nx}</p></div>`);
+      return done(`<div class="kick">${esc(q && q.sit ? qKick(s, q) : s.act.name)}</div><div class="state"><span class="pill">Scène</span><h2>${esc(q && q.title ? q.title : 'Regardez la scène à l’écran…')}</h2><p class="mut">Regardez la scène à l’écran. ${nx}</p></div>`);
     }
     if (s.phase === 'reveal') {
       const L = me.last && me.last.key === s.key ? me.last : null, Rv = s.reveal || {};
@@ -311,7 +311,7 @@ async function start() {
         done(`<div class="card"><p><b>${q.type === 'line' ? 'Score réel' : s.act.refLabel || 'Réponse'} : ${esc(ans)}</b></p></div>`, false, '');
         big((mine === undefined ? '' : good ? '✓ ' : half ? '≈ ' : '✗ ') + head, L ? '+' + L.pts + ' pts' : '', cls); return;
       }
-      return done(`<div class="kick">${esc(s.act.item ? `${s.act.item} ${q.idx + 1} sur ${q.n}` : s.act.name)}</div><div class="state"><div class="mega ${cls}">${head}</div>
+      return done(`<div class="kick">${esc(q.sit ? qKick(s, q) : s.act.name)}</div><div class="state"><div class="mega ${cls}">${head}</div>
         <h2>${L ? '+' + L.pts + ' points' : 'Calcul des points…'}</h2>${mine !== undefined ? `<p class="mut">Votre réponse : ${esc(label(mine))}</p>` : ''}
         <div class="why"><b>${refL} : ${esc(ans)}${/[.!?…]$/.test(String(ans)) ? '' : '.'}</b> ${esc(Rv.why || '')}</div></div>`);
     }
@@ -329,7 +329,7 @@ async function start() {
     } else if (q.type === 'line') {
       h += `<div class="slider"><output id="lv">${lineVal}</output><input type="range" id="lr" min="0" max="100" step="1" value="${lineVal}"><div class="scale"><span>0</span><span>50</span><span>100</span></div><button id="lok">Valider ${lineVal}</button></div>`;
     }
-    done(h, true, s.act.item ? `${s.act.item} ${q.idx + 1} sur ${q.n}` : `Question ${q.idx + 1} sur ${q.n}`);
+    done(h, true, q.sit ? qKick(s, q) : `Question ${q.idx + 1} sur ${q.n}`);
     m.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = b.dataset.v; send(v === 'true' ? true : v === 'false' ? false : +v); });
     if ($('lr')) { $('lr').oninput = e => { lineVal = +e.target.value; $('lv').textContent = lineVal; $('lok').textContent = 'Valider ' + lineVal; }; $('lok').onclick = () => send(lineVal); }
   }

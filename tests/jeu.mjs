@@ -1,5 +1,5 @@
 // Partie complète jouée depuis deux téléphones, en touchant les vrais boutons, pour chaque activité de config.js
-// (les quatre situations du diapo jouées en scène puis votées A, B ou C, puis la fusion à l'aveugle) : réponses reçues,
+// (les coins et la course avec les quatre situations du diapo, la ligne, vrai ou faux, la fusion à l'aveugle) : réponses reçues,
 // révélation (réponse de référence, réponse défendable), points identiques sur le téléphone et le projecteur,
 // résultat final cohérent.
 // Fusion à l'aveugle : chaque téléphone affiche la consigne secrète de son équipe, Alice tape « Br » et touche Bruno,
@@ -128,7 +128,7 @@ try {
     if (s.phase === 'reveal') { await spoke(host, 'reveal'); await host.evaluate(() => __host.next()); await host.waitForTimeout(250); continue; }
     if (s.phase === 'closed') { await host.evaluate(() => __host.next()); continue; }
     // question ouverte
-    const q = await host.evaluate(() => { const st = __host.cur(), a = __host.act(); return { ...__host.q(), type: a.type, label: `${a.item || a.type} ${st.qi + 1}` }; });
+    const q = await host.evaluate(() => { const st = __host.cur(), a = __host.act(), q = __host.q(); return { ...q, type: a.type, label: q.sit ? `${a.name}, situation ${q.sit}` : `${a.name} ${st.qi + 1}` }; });
     seen[q.type] = (seen[q.type] || 0) + 1;
     if (q.type === 'match') { await playMatch(q); first = false; continue; }
     await host.evaluate(() => { if (__host.S.timer) __host.S.timer.left = 120; });   // machine de test lente : le chrono ne doit pas fermer la question
@@ -140,7 +140,7 @@ try {
         const ph = await A.evaluate(() => ({ t: document.querySelector('#m h2')?.textContent.replace(/\u00a0/g, ' '), sit: (document.querySelector('#m p.sit')?.textContent || '').replace(/\u00a0/g, ' ') }));
         if (ph.t !== q.title || !ph.sit.includes(q.q) || !ph.sit.includes(q.ask)) throw new Error('téléphone : ' + JSON.stringify(ph));
         const pr = await host.evaluate(() => ({ h: document.querySelector('#lower h2')?.textContent.replace(/\u00a0/g, ' '), n: document.querySelectorAll('#lower .opt').length, kick: document.querySelector('#lower .kick')?.textContent }));
-        if (pr.h !== q.title || pr.n !== q.opts.length || !/Situation 1 sur 4/.test(pr.kick)) throw new Error('projecteur : ' + JSON.stringify(pr));
+        if (pr.h !== q.title || pr.n !== q.opts.length || !/situation 1 sur 4/i.test(pr.kick)) throw new Error('projecteur : ' + JSON.stringify(pr));
         const z = await host.evaluate(() => __host.R.scene.children.filter(m => m.isMesh && m.geometry?.parameters?.width === 2.2 && m.visible).length);
         if (z !== q.opts.length) throw new Error(`${z} zones au sol au lieu de ${q.opts.length}`);
       });
@@ -174,7 +174,7 @@ try {
     });
     first = false;
   }
-  await check('chaque activité de config.js a été jouée (situations, fusion à l’aveugle)', async () => {
+  await check('chaque activité de config.js a été jouée (coins, ligne, vrai ou faux, course, fusion à l’aveugle)', async () => {
     const miss = [...new Set(GAME.acts.map(a => a.type))].filter(t => !seen[t]);
     if (miss.length) throw new Error('jamais joué : ' + miss.join(', '));
   });

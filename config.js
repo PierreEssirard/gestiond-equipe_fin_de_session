@@ -36,9 +36,12 @@ export const GAME = {
     { l: 'C', color: '#e06a9a' },
     { l: 'D', color: '#ee8434' }
   ],
-  /* Le jeu suit l'activité du diapo (écrans A1 à A5) : quatre situations, choix A, B ou C, 45 s de vote,
-     puis le résultat et l'explication par la personne qui présente la situation.
+  /* Cinq activités, deux questions au plus chacune, toutes tirées du diapo de l'équipe Charlie.
+     Les quatre situations de l'activité du diapo (écrans A2 à A5, mêmes choix, mêmes réponses de référence)
+     sont jouées dans les coins (situations 1 et 2) et dans la course au tableau (situations 3 et 4) :
+     le vote à main levée de l'annexe reste un plan de secours équivalent.
      Champs d'une situation :
+       sit           : numéro de la situation dans le diapo (1 à 4)
        title, q, ask : titre de la diapo, situation, question (lus par le narrateur, affichés partout)
        opts, ok      : les trois choix et la réponse de référence (0 = A, 1 = B, 2 = C)
        half          : choix défendables (40 points au lieu de 100 et plus)
@@ -46,14 +49,13 @@ export const GAME = {
        who, bloc     : qui présente la situation, bloc du livre
        scene, cast   : petite scène jouée avant la question (k = Klaus, mi = Mike) et nom affiché de chacun
        screen        : texte de l'écran de la salle pendant la scène ; talk : échange des profs pendant le vote
-       claude        : « CréH, arrête d'utiliser Claude » pendant le vote de cette situation */
+     Une question peut aussi avoir claude: true (« CréH, arrête d'utiliser Claude » pendant son vote) ;
+     sans cette marque, la blague passe pendant la première question de la ligne humaine. */
   acts: [
-    { type: 'corners', item: 'Situation', refLabel: 'Réponse de référence', name: 'Quatre situations', bloc: 'Scénarios originaux de l’équipe Charlie',
-      rule: 'Pour chaque situation, regardez la scène, puis choisissez l’action que vous feriez en premier : votre avatar va en A, B ou C. 45 secondes de vote, puis le résultat et l’explication.',
+    { type: 'corners', name: 'Les trois coins', refLabel: 'Réponse de référence', bloc: 'Situations 1 et 2 · scénarios de l’équipe Charlie',
+      rule: 'Deux situations de projet. Choisissez l’action que vous feriez en premier : votre avatar va dans le coin A, B ou C. 45 secondes de vote, puis le résultat et l’explication.',
       qs: [
-        { title: 'Un risque reste silencieux en réunion', who: 'Arthur', bloc: 'Bloc A · Culture et styles de management',
-          cast: { k: 'Alex · coordination', mi: 'Sam · essais' },
-          scene: [['k', 'La revue est finie : on lance les essais demain.'], ['mi', 'Justement… j’ai repéré un risque dans l’essai.'], ['k', 'Pourquoi tu ne l’as pas dit en réunion ?'], ['mi', 'Contredire la responsable devant tout le monde ? C’était délicat.']],
+        { sit: 1, title: 'Un risque reste silencieux en réunion', who: 'Arthur', bloc: 'Bloc A · Culture et styles de management',
           q: 'Après une revue d’essais, Sam dit en privé avoir repéré un risque. Sam a hésité à contredire la responsable en réunion.',
           ask: 'Quelle action faites-vous en premier ?',
           opts: ['Demander à Sam de prendre la parole au prochain point.', 'Vérifier le risque maintenant, puis organiser un tour des objections.', 'Demander aux membres d’envoyer leurs réserves au responsable après chaque réunion.'],
@@ -61,26 +63,46 @@ export const GAME = {
           notes: ['Repose tout sur Sam et reporte le traitement.', 'Traite le risque, puis change la façon de demander les objections.', 'Canal utile, mais les réserves arrivent après la décision.'],
           why: 'Deux gestes : traiter le risque tout de suite, puis changer le moment et la façon de demander les objections, par exemple « Avant de décider, je veux entendre un risque par métier. » Repères : distance hiérarchique (Meier, ch. 2), sécurité psychologique (séance 4).',
           talk: [['P', 'Tout le monde est d’accord ? Parfait : personne n’a rien dit.'], ['M', 'Ha ha ! Justement, Philippe : un silence, ce n’est pas un accord.']] },
-        { title: 'Un commentaire est pris pour un reproche', who: 'Pierre E.', bloc: 'Bloc B · Diversité et conflits',
-          cast: { k: 'Équipe conception', mi: 'Équipe essais' },
-          scene: [['k', 'Mon commentaire sur votre plan : « À reprendre. »'], ['mi', 'À reprendre ? Ils rejettent tout notre travail !'], ['mi', 'Ils nous critiquent toujours. Je fais remonter ça à la direction.']],
+        { sit: 2, title: 'Un commentaire est pris pour un reproche', who: 'Pierre E.', bloc: 'Bloc B · Diversité et conflits',
           q: 'Une équipe écrit « à reprendre » sur un plan. L’autre pense que tout son travail est rejeté et veut faire remonter le conflit.',
           ask: 'Vous coordonnez les deux équipes : que faites-vous d’abord ?',
           opts: ['Faire arbitrer tout de suite par les deux responsables.', 'Reprendre l’ensemble du plan avant de demander un avis.', 'Demander quel point bloque et confirmer le critère attendu.'],
           ok: 2, half: [0], t: 45,
           notes: ['Utile si le désaccord persiste ou devient urgent.', 'Crée du retravail sur une simple hypothèse.', 'Vérifie le sens avant de décider.'],
           why: 'Le seul fait certain, c’est le commentaire. On demande : « Le plan entier, ou une hypothèse précise ? Quel critère n’est pas respecté ? » On intervient entre le fait et le jugement. Repères : Meier, ch. 4 ; séances 7 et 8.',
-          talk: [['P', '« À reprendre. » Deux mots, et voilà deux équipes en guerre.'], ['M', 'Ha ! Avant de juger, on vérifie ce que l’autre voulait dire.']] },
-        { title: 'Le partenaire souhaite construire la relation', who: 'Pierre-Louis', bloc: 'Bloc C · Organisation et négociation',
+          talk: [['P', '« À reprendre. » Deux mots, et voilà deux équipes en guerre.'], ['M', 'Ha ! Avant de juger, on vérifie ce que l’autre voulait dire.']] }
+      ] },
+    { type: 'line', name: 'La ligne humaine', bloc: 'Bloc A et équipe Charlie · des chiffres du diapo',
+      rule: 'Estimez le score sur votre téléphone, de 0 à 100. Votre avatar se place sur la ligne. Plus vous êtes proche, plus vous gagnez.',
+      qs: [
+        { q: 'Contrôle de l’incertitude (« combien de règles et de repères ? ») : quel score Hofstede pour l’Allemagne, le pays de Daimler ?', val: 65, t: 25,
+          why: '65 pour l’Allemagne, 46 pour les États-Unis : on retrouve la planification de Daimler et la flexibilité de Chrysler. Une tendance collective, à vérifier auprès de l’équipe (diapo 5).' },
+        { q: 'Au bilan de mi-session, quelle note l’équipe Charlie s’est-elle donnée en franchise, sur 100 ?', val: 56, t: 25,
+          why: '56 sur 100. D’où nos deux priorités : oser dire les désaccords (tour de table, avocat du diable) et clarifier les rôles : un responsable, un relecteur, une échéance (diapo 19).',
+          talk: [['P', 'Une équipe qui note sa propre franchise… J’espère qu’ils ont été francs.'], ['M', 'Ha ! C’est justement tout l’enjeu, Philippe.']] }
+      ] },
+    { type: 'standsit', name: 'Vrai ou faux', bloc: 'Blocs A et C · Hofstede et organisation',
+      rule: 'Vrai : votre avatar se lève. Faux : il reste assis. 15 secondes par affirmation.',
+      qs: [
+        { q: 'Les dimensions d’Hofstede décrivent la façon de travailler de chaque personne d’un pays.', ok: false, t: 15,
+          why: 'Ce sont des tendances collectives : des hypothèses à vérifier auprès de l’équipe, pas des portraits individuels (diapo 5).' },
+        { q: 'Dans le modèle ethnocentrique, le siège diffuse surtout ses propres méthodes à ses filiales.', ok: true, t: 15,
+          why: 'Moins d’écarts entre les sites, mais moins de latitude locale. Les trois autres orientations : polycentrique, régiocentrique, géocentrique (Meier, ch. 5 ; diapo 11).' }
+      ] },
+    { type: 'race', name: 'La course au tableau', refLabel: 'Réponse de référence', bloc: 'Situations 3 et 4 · scénarios de l’équipe Charlie',
+      rule: 'Regardez la scène, puis choisissez le plus vite possible l’action que vous feriez en premier : A, B ou C. La première bonne réponse de chaque équipe court au tableau.',
+      qs: [
+        { sit: 3, title: 'Le partenaire souhaite construire la relation', who: 'Pierre-Louis', bloc: 'Bloc C · Organisation et négociation',
           cast: { k: 'Votre équipe', mi: 'Le partenaire' },
           scene: [['k', 'Voici le contrat. On doit revoir les clauses d’ici vendredi.'], ['mi', 'Avant les clauses, j’aimerais rencontrer votre équipe technique.'], ['mi', 'Comment nos équipes vont-elles travailler ensemble ?']],
           q: 'Votre équipe doit revoir le contrat d’ici vendredi. Le partenaire veut d’abord parler de la coopération et rencontrer l’équipe technique.',
           ask: 'Quelle première réponse proposez-vous ?',
           opts: ['Proposer un échange sur la coopération et fixer une revue des clauses avec les décideurs.', 'Envoyer le contrat dès maintenant et demander des commentaires avant vendredi.', 'Reporter les clauses à une rencontre ultérieure sans fixer de date.'],
-          ok: 0, half: [1, 2], t: 45, claude: true,
+          ok: 0, half: [1, 2], t: 45,
           notes: ['Répond aux deux besoins : la relation et le calendrier.', 'Prépare les clauses, mais répond peu au besoin exprimé.', 'Fait place à la relation, mais sans date.'],
-          why: 'On rencontre d’abord les personnes qui exécuteront le projet, et on fixe dès maintenant la revue des clauses avec ceux qui peuvent valider. Avant, pendant, après : intérêts et décideurs, relation et rythme, puis suivi écrit. Repère : Meier, ch. 6.' },
-        { title: 'Un message ambigu à distance', who: 'Malcom', bloc: 'Bloc D · Équipe et communication',
+          why: 'On rencontre d’abord les personnes qui exécuteront le projet, et on fixe dès maintenant la revue des clauses avec ceux qui peuvent valider. Avant, pendant, après : intérêts et décideurs, relation et rythme, puis suivi écrit. Repère : Meier, ch. 6.',
+          talk: [['P', 'Moi, en négociation, j’envoie le contrat et je pars en vacances.'], ['M', 'Ha ha ! Et le partenaire signe avec quelqu’un d’autre.']] },
+        { sit: 4, title: 'Un message ambigu à distance', who: 'Malcom', bloc: 'Bloc D · Équipe et communication',
           cast: { k: 'Site B · essais', mi: 'Collègue du site A' },
           screen: { top: '# essais-site-B · 16 h 02', main: '« Ça devrait aller pour demain. »', foot: 'Message reçu sur le canal de l’équipe' },
           scene: [['mi', 'Ça devrait aller pour demain.'], ['k', 'Parfait ! Je réserve l’équipe d’essais pour demain matin.']],
@@ -161,10 +183,11 @@ export const PROFS = {
    Chaque entrée est un petit échange : une liste de [qui, texte] joués à la suite.
    Aucune réplique ne revient deux fois dans une partie : chaque réserve est tirée sans remise
    (great, mid, bad : au moins 9 échanges, autant que de questions hors fusion ; waiting : une par question).
-   Expressions fétiches de Philippe, à des moments fixes : « Tabarouette » (consignes des situations et de la fusion,
-   fin de la fusion), « vilains étudiants » (accueil et fin), « CréH, arrête d’utiliser Claude »
-   (pendant la situation marquée claude), « YOUHOUUUUU » à la première bonne réponse majoritaire (gros plan, saut).
-   Pendant le vote d'une situation, les profs disent son échange talk ; à défaut, une réplique de waiting.
+   Expressions fétiches de Philippe, à des moments fixes : « Tabarouette » (consignes des coins, de la ligne, de la course
+   et de la fusion, fin de la fusion, course gagnée), « vilains étudiants » (accueil et fin), « CréH, arrête d’utiliser Claude »
+   (première question de la ligne, des chiffres qu'on pourrait chercher en ligne), « YOUHOUUUUU » à la première bonne
+   réponse majoritaire (gros plan, saut). Pendant le vote d'une question, les profs disent son échange talk ;
+   à défaut, une réplique de waiting.
    great : ≥ 75 % de bonnes réponses · mid : 40 à 75 % · bad : < 40 % · none : personne n'a répondu */
 export const LINES = {
   lobby: [
@@ -181,13 +204,13 @@ export const LINES = {
     [['M', 'Si le code ne fonctionne pas, demandez à votre voisin. C’est déjà du travail d’équipe.'], ['P', 'Et si votre voisin ne répond pas, c’est une culture à contexte fort.']]
   ],
   intro: {
-    corners: [['P', 'Tabarouette, quatre vraies situations de projet ! Ici, pas de piège : seulement des choix.'], ['M', 'Et parfois plusieurs réactions raisonnables. L’important, c’est de savoir pourquoi vous commencez par celle-là.']],
-    line: [['M', 'Une estimation, ça se justifie. Pensez aux scores d’Hofstede vus en classe.'], ['P', 'Tabarouette, des chiffres ! Si vous n’avez aucune idée, visez le milieu. Ça marche rarement.'], ['M', 'Ha ha ! Ne l’écoutez pas. Fiez-vous plutôt à votre cours.']],
+    corners: [['P', 'Tabarouette, de vraies situations de projet ! Ici, pas de piège : seulement des choix.'], ['M', 'Et parfois plusieurs réactions raisonnables. L’important, c’est de savoir pourquoi vous commencez par celle-là.']],
+    line: [['M', 'Une estimation, ça se justifie. Pensez à ce que vous avez vu dans notre présentation.'], ['P', 'Tabarouette, des chiffres ! Si vous n’avez aucune idée, visez le milieu. Ça marche rarement.'], ['M', 'Ha ha ! Ne l’écoutez pas. Fiez-vous plutôt à votre cours.']],
     standsit: [['P', 'Vrai ou faux. Simple, rapide, sans appel.'], ['M', 'Lisez bien la phrase : un seul mot peut tout changer.']],
-    race: [['M', 'Observez bien la scène. Un conflit mal nommé est un conflit qui revient.'], ['P', 'Tabarouette, une course ! Soyez rapides : ici, la vitesse compte aussi.']],
+    race: [['M', 'Observez bien la scène : ce qui n’est pas dit compte autant que ce qui l’est.'], ['P', 'Tabarouette, une course ! Soyez rapides : ici, la vitesse compte aussi.']],
     match: [['P', 'Dernière épreuve : tout le monde debout. Tabarouette, ça va bouger !'], ['M', 'Lisez bien votre consigne secrète, et écoutez comment les autres parlent : c’est là qu’est l’indice.']]
   },
-  /* pendant le vote de la situation marquée claude (sinon, la première question) */
+  /* pendant le vote de la question marquée claude (sinon, la première question de la ligne humaine) */
   claude: [['P', 'Je vois des téléphones qui chauffent… CréH, arrête d’utiliser Claude !'], ['M', 'Ha ha ha ! Il vous a à l’œil, je vous préviens.']],
   /* fusion à l'aveugle : à 30 et 10 secondes de la fin, puis à l'alarme (Philippe crie, en gros plan) */
   waitMatch: [['P', 'Plus que trente secondes ! Trouvez votre miroir dans l’autre équipe !']],
