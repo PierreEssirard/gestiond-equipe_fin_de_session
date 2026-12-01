@@ -7,6 +7,16 @@ from hairgen import *
 A = '/home/claude/gestiond-equipe_fin_de_session/assets/'
 S = 2048
 
+
+from PIL import ImageFilter
+def skin_gloss(src, g, tex, eyes, out):
+    """Masque de peau (canal bleu de la texture de brillance) : le shader des profs y applique la translucidité de la peau."""
+    m = uvmask(mesh(g, '_Body'), S, grow=4) & ((tex @ lumw) > .16)
+    x0, y0, x1, y1 = eyes; m[y0:y1, x0:x1] = False
+    im = np.asarray(Image.open(src).convert('RGB')).copy()
+    b = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))
+    im[..., 2] = np.asarray(b); Image.fromarray(im).save(out)
+
 def head_bones(g): return {k: np.array(v).reshape(4, 4).T for k, v in g['bones'].items()}
 def pack(P, N, I, M, UV=None):
     d = {'pos': to_local(P, M).ravel().tolist(), 'nrm': nrm_local(N, M).ravel().tolist(), 'idx': I.astype(int).ravel().tolist()}
@@ -28,7 +38,7 @@ fore = covj & (Wj > .8) & (posj[..., 1] > 1.665) & (posj[..., 1] < 1.69); skin =
 ax_ = np.abs(posj[..., 0]); temple = covj & (posj[..., 2] > .02) & (ax_ > .02) & (ax_ < .085) & (posj[..., 1] > 1.675) & (posj[..., 1] < 1.76)
 dark = np.clip((.3 - tex @ lumw) / .2, 0, 1) * temple      # cuir chevelu foncé dans le golfe des tempes : remplacé par la peau du front
 tex = tex * (1 - dark[..., None]) + skin[None, None, :] * (.92 + .08 * np.random.default_rng(4).random((S, S, 1))) * dark[..., None]
-save(tex, 'out/joe_final.png')
+save(tex, 'out/joe_final.png'); skin_gloss('joe_hd_Ch33_1001_Glossiness.png', g, tex, (760, 0, 1120, 200), 'out/joe_gloss.png')
 hair = load('joe_hd_Ch33_1002_Diffuse.png'); hm = uvmask(mesh(g, '_Hair'), S, grow=6) & ~uvmask(mesh(g, '_Eyelashes'), S, grow=2)
 hair = hair_recolor(hair, hm, (36, 32, 29), (88, 82, 77), (170, 166, 160), grey=(178, 176, 172), grey_amt=.45)   # poivre et sel clair : le sommet est foncé par les couleurs de sommets
 save(hair, 'out/joe_hair.png')
@@ -42,7 +52,7 @@ hair_vc = np.c_[mult * 1.0, mult * .97, mult * .95, np.ones(len(HP))]
 cen = HP[HI].mean(1); ax = np.abs(cen[:, 0])
 recede = (cen[:, 2] > .035) & (ax > .026) & (ax < .078) & (cen[:, 1] > 1.685) & (cen[:, 1] < 1.70 + (ax - .026) * 1.05)
 hair_keep = np.arange(len(HI)); print('mèches retirées aux tempes :', int(recede.sum()), 'triangles')
-json.dump({'images': {'Ch33_1001_Diffuse': '../out/joe_final.png', 'Ch33_1001_Normal': '../out/joe_normal.png', 'Ch33_1002_Diffuse': '../out/joe_hair.png'},
+json.dump({'images': {'Ch33_1001_Diffuse': '../out/joe_final.png', 'Ch33_1001_Normal': '../out/joe_normal.png', 'Ch33_1002_Diffuse': '../out/joe_hair.png', 'Ch33_1001_Glossiness': '../out/joe_gloss.png'},
            'hide': [], 'vcolor': {'Ch33_Hair': hair_vc.ravel().tolist()}, 'cut': {'Ch33_Hair': hair_keep.tolist()}, 'boneScale': {'Head': [1.04, .96, 1.0]}}, open('spec_joe.json', 'w'))
 
 # ---------------- Mélanie ----------------
@@ -60,7 +70,7 @@ HAIR = {'ncard': 84, 'nrow': 36, 'layers': ((0.0, 0.0), (.005, .4), (.010, .75))
 hair = load('louise_hd_Ch07_1002_Diffuse.png')
 box = np.zeros((S, S), bool); box[int(UVBOX[1] * S) - 4:int(UVBOX[3] * S) + 4, int(UVBOX[0] * S) - 4:int(UVBOX[2] * S) + 4] = True
 hm = (uvmask(mesh(g, '_Hair'), S, grow=6) | box) & ~uvmask(mesh(g, '_Eyelashes'), S, grow=2)
-hair = hair_recolor(hair, hm, (92, 68, 44), (166, 132, 92), (228, 203, 162))   # blond miel, mèches plus foncées dessous (comme sur la photo)
+hair = hair_recolor(hair, hm, (74, 54, 38), (148, 116, 82), (214, 188, 148))   # blond miel, mèches plus foncées dessous (comme sur la photo)
 save(hair, 'out/lou_hair.png')
 body = mesh(g, '_Body'); P = np.array(body['pos']).reshape(-1, 3); hw = np.array(body['headW'])
 cap = np.array(mesh(g, '_Hair')['pos']).reshape(-1, 3)
@@ -78,7 +88,7 @@ def paint_scalp(tex, P3, mask, k=9):
     base = np.array([96, 72, 46]) / 255
     tex[mask] = (smp[:, :3] * a + base * (1 - a)) * .85
     return tex
-tex = paint_scalp(tex, pos_h, scalp); save(tex, 'out/lou_final.png')
+tex = paint_scalp(tex, pos_h, scalp); save(tex, 'out/lou_final.png'); skin_gloss('louise_hd_Ch07_1001_Glossiness.png', g, tex, (680, 0, 1040, 220), 'out/lou_gloss.png')
 CUT_DF = [0, .5, 1.0, 1.28, 1.6, 1.78]; CUT_AL = [.74, .70, .46, .22, .02, -1.6]
 def open_alpha(th, al):   # 0 = visage dégagé, 1 = cheveux ; transition douce (contour naturel avec la transparence des mèches)
     df = np.pi - abs(th); cut = np.interp(df, CUT_DF, CUT_AL)
@@ -102,7 +112,7 @@ for k in range(34):
     (beads_p if k % 3 == 1 else beads_s).append(sphere(c, .0056 if k % 3 == 1 else .0062, 8, 10))
 sp, sn, si = merge(beads_s); pp_, pn, pi_ = merge(beads_p)
 Mh, Ms = B['Head'], B['Spine2']
-spec = {'images': {'Ch07_1001_Diffuse': '../out/lou_final.png', 'Ch07_1001_Normal': '../out/lou_normal.png', 'Ch07_1002_Diffuse': '../out/lou_hair.png'},
+spec = {'images': {'Ch07_1001_Diffuse': '../out/lou_final.png', 'Ch07_1001_Normal': '../out/lou_normal.png', 'Ch07_1002_Diffuse': '../out/lou_hair.png', 'Ch07_1001_Glossiness': '../out/lou_gloss.png'},
         'attach': [
             {'bone': 'Head', 'name': 'Ch07_LongHair', 'mesh': {**pack(hp, hn, hi, Mh, huv), 'col': np.c_[hrt, hrt * .97, hrt * .93, ha].ravel().tolist()}, 'material': {'name': 'Ch07_hair_long', 'texRef': 'Ch07_1002_Diffuse', 'rough': .55, 'alphaTest': .4, 'double': True}},
             {'bone': 'Head', 'name': 'acc_earrings', 'mesh': pack(ep, en, ei, Mh), 'material': {'name': 'acc_pearl', 'color': [.93, .91, .86, 1], 'rough': .22}},

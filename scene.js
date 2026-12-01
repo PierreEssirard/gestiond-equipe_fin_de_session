@@ -301,12 +301,31 @@ export function createClassroom(canvas, opts = {}) {
      de chaque zone : peau légèrement satinée, yeux et lèvres humides, cuir brillant, tissus mats (au lieu d'une valeur unique) */
   const GLOSS = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n\troughnessFactor *= clamp( 1. - texture2D( roughnessMap, vRoughnessMapUv ).g, .34, 1. );\n#endif'); };
   const GLOSS_KEY = () => 'gloss-v1';
+  /* profs (gros plans) : peau translucide (la lumière « déborde » en rouge dans l'ombre, comme une vraie peau),
+     lumière de portrait douce qui suit la caméra et liseré de contre-jour. Uniforme partagé : aucune recompilation. */
+  const profLight = { value: .4 };
+  const SSS_PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+    'vec3 wr = skinK * vec3( .62, .3, .2 );\n\tvec3 dif = clamp( ( dot( geometryNormal, directLight.direction ) + wr ) / ( 1. + wr ), 0., 1. );\n\treflectedLight.directDiffuse += mix( irradiance, dif * directLight.color, skinK ) * BRDF_Lambert( material.diffuseColor );');
+  const PROF = body => sh => {
+    sh.uniforms.profLight = profLight;
+    if (body) GLOSS(sh);
+    sh.fragmentShader = 'uniform float profLight;\nfloat skinK = 0.;\n' + sh.fragmentShader
+      .replace('#include <lights_physical_pars_fragment>', SSS_PARS)
+      .replace('#include <lights_fragment_begin>', (body ? '#ifdef USE_ROUGHNESSMAP\n\tskinK = smoothstep( .35, .8, texture2D( roughnessMap, vRoughnessMapUv ).b );\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( .3, .59, .11 ) ) ) * vec3( 1.06, .98, .94 ), .14 * skinK );\n#endif\n' : '') + '#include <lights_fragment_begin>')
+      .replace('#include <opaque_fragment>', `{ vec3 nv = normalize( normal ), vv = normalize( vViewPosition );
+	float key = clamp( dot( nv, normalize( vec3( .45, .35, 1. ) ) ) * .7 + .3, 0., 1. );
+	float rim = pow( 1. - clamp( dot( nv, vv ), 0., 1. ), 3. ) * clamp( dot( nv, normalize( vec3( -.55, .8, -.1 ) ) ) + .25, 0., 1. );
+	outgoingLight += profLight * ( diffuseColor.rgb * key * vec3( 1., .93, .86 ) * ( .32 + .2 * skinK ) + rim * vec3( .85, .9, 1. ) * ${body ? '.55' : '.18'} * ( 1. - .5 * skinK ) ); }
+#include <opaque_fragment>`);
+  };
+  const PROF_KEY = [() => 'prof-v1', () => 'prof-v1b'];
   const loadModel = name => modelCache[name] || (modelCache[name] = track(loader.loadAsync(base + name + '.glb' + BUST)).then(g => {
     g.scene.traverse(n => { if (n.isMesh) { const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(m => { [m.map, m.normalMap].forEach(t => { if (t) t.anisotropy = Math.min(LITE ? 4 : 8, renderer.capabilities.getMaxAnisotropy()); });   /* visages nets même de biais */
       if (/^acc_/.test(m.name)) return;   /* bijoux : matériaux d'origine (nacre, argent) */
       m.metalness = 0; m.metalnessMap = null;
-      if (m.roughnessMap && /_body$/.test(m.name)) { m.roughness = 1; m.onBeforeCompile = GLOSS; m.customProgramCacheKey = GLOSS_KEY; }
-      else { m.roughnessMap = null; m.roughness = /hair|eye|lash/i.test(m.name) ? .55 : .78; }
+      const prof = /^(joe|louise)/.test(name);
+      if (m.roughnessMap && /_body$/.test(m.name)) { m.roughness = 1; m.onBeforeCompile = prof ? PROF(true) : GLOSS; m.customProgramCacheKey = prof ? PROF_KEY[0] : GLOSS_KEY; }
+      else { m.roughnessMap = null; m.roughness = /hair|eye|lash/i.test(m.name) ? .55 : .78; if (prof) { m.onBeforeCompile = PROF(false); m.customProgramCacheKey = PROF_KEY[1]; } }
       m.envMapIntensity = charEnv;
       /* cheveux et cils : bords de mèches adoucis par l'anticrénelage (alpha-to-coverage) au lieu d'un découpage net */
       if (/lash|hair/i.test(m.name)) { m.alphaTest = .2; m.alphaToCoverage = true; m.transparent = false; m.depthWrite = true; }
@@ -340,7 +359,7 @@ export function createClassroom(canvas, opts = {}) {
      précalculé dans une texture ; seul le soleil direct reste en temps réel (ombres des personnages).
      En cas d'échec de chargement, le décor procédural reste affiché : le jeu fonctionne toujours. */
   let roomOn = false, useAO = true, roomSunBaked = false;
-  const BUST = '?v=22';                                   // nouvelle version des fichiers : pas de mélange avec un cache ancien
+  const BUST = '?v=23';                                   // nouvelle version des fichiers : pas de mélange avec un cache ancien
   const ROOMURL = opts.room === false ? null : (opts.room || base + (LITE ? 'room_m.glb' : 'room.glb'));
   const killIBLDiffuse = THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '');
   const NODIRECT = '#include <lights_fragment_end>\n\treflectedLight.directDiffuse = vec3( 0. ); reflectedLight.directSpecular = vec3( 0. );';
@@ -566,6 +585,10 @@ export function createClassroom(canvas, opts = {}) {
     if ((a.id === 'P' || a.id === 'M') && !(a.jumpUntil > T) && r !== 'cheer' && a.sit < .5) {   // profs : bras relâchés le long du corps (posture plus naturelle)
       if (B.LeftArm) B.LeftArm.quaternion.multiply(qx.setFromAxisAngle(AZ, .16));
       if (B.RightArm) B.RightArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -.16));
+      const br = Math.sin(T * 1.55 + (a.id === 'P' ? 0 : 1.7));      // respiration et coudes souples : jamais figés comme un mannequin
+      if (B.Spine2) B.Spine2.quaternion.multiply(qx.setFromAxisAngle(AX, br * .012));
+      if (B.LeftForeArm) B.LeftForeArm.quaternion.multiply(qx.setFromAxisAngle(AX, -.2 - br * .02));
+      if (B.RightForeArm && !(a.talk > T)) B.RightForeArm.quaternion.multiply(qx.setFromAxisAngle(AX, -.26 - br * .02));
     }
     if (a.jumpUntil > T) {                    // saut de joie : bras en V au-dessus de la tête, jambes qui amortissent
       const k = Math.min(1, (T - a.jumpT0) / .12, (a.jumpUntil - T) / .3), land = (1 - Math.min(1, hop / .07)) * k;
@@ -718,6 +741,7 @@ export function createClassroom(canvas, opts = {}) {
     if (camKey === 'lobby' || camKey === 'wide') { tp.x += Math.sin(T * .12) * .35; tp.z += Math.cos(T * .1) * .2; }
     if (snapNext) { snapNext = false; camPos.copy(tp); camLook.copy(tl); }
     const k = 1 - Math.exp(-dt * (camKey === 'follow' && fol.mode === 'face' ? 6 : 2.2)); camPos.lerp(tp, k); camLook.lerp(tl, k);
+    { const pl = camKey === 'profs' || (camKey === 'follow' && fol.mode === 'face' && (fol.id === 'P' || fol.id === 'M')) ? 1 : .4; profLight.value += (pl - profLight.value) * (1 - Math.exp(-dt * 3)); }
     camera.position.copy(camPos); camera.position.x += Math.sin(T * .9) * .012 + Math.sin(T * 2.3) * .004; camera.position.y += Math.sin(T * 1.3) * .01;
     camera.lookAt(camLook);
     /* gros plans (scène, profs, visage) : pas d'étiquettes de prénoms qui flottent et se chevauchent au fond de l'image */
