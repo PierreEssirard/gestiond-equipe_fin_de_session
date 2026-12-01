@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=31';
-import { connect } from './net.js?v=31';
-import { keyFor, spoken, NARR } from './voices.js?v=31';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=31';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=31';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=31';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=32';
+import { connect } from './net.js?v=32';
+import { keyFor, spoken, NARR } from './voices.js?v=32';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=32';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=32';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=32';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -705,9 +705,17 @@ async function speakP(text, who, loud, own) {
   if (tok !== sayTok) return;
   if (src) return new Promise(res => {
     const au = new Audio(src); let done = false;
-    const fin = () => { if (!done) { done = true; if (curAudio === au) curAudio = null; res(); } };
+    const fin = () => { if (!done) { done = true; if (curAudio === au) curAudio = null; if (AV[who]) R.voice(AV[who], null); res(); } };
     curAudio = au; au.volume = 1; au._who = AV[who] || null;
-    if (loud && window.__actx) { try { const g = __actx.createGain(), c = __actx.createDynamicsCompressor(); g.gain.value = 2.2; __actx.createMediaElementSource(au).connect(g).connect(c).connect(__actx.destination); } catch (e) { } }
+    const id3 = AV[who];
+    if (window.__actx && __actx.state === 'running') {   // la voix passe par un analyseur : les lèvres suivent ce qu'on entend vraiment
+      try {
+        const sn = __actx.createMediaElementSource(au), an = __actx.createAnalyser(), buf = new Float32Array(512); an.fftSize = 512;
+        if (loud) { const g = __actx.createGain(), c = __actx.createDynamicsCompressor(); g.gain.value = 2.2; sn.connect(g).connect(c).connect(__actx.destination); } else sn.connect(__actx.destination);
+        sn.connect(an);
+        if (id3) R.voice(id3, () => { if (au.paused) return 0; an.getFloatTimeDomainData(buf); let q = 0; for (let i = 0; i < 512; i++) q += buf[i] * buf[i]; return Math.max(0, Math.min(1, (Math.sqrt(q / 512) - .012) * 7)); });
+      } catch (e) { }
+    } else if (loud && window.__actx) { try { const g = __actx.createGain(), c = __actx.createDynamicsCompressor(); g.gain.value = 2.2; __actx.createMediaElementSource(au).connect(g).connect(c).connect(__actx.destination); } catch (e) { } }
     const fallback = async () => {
       if (done || tok !== sayTok) return fin();
       if (au._held) return;                          // mise en pause par « Babillage » : elle reprendra

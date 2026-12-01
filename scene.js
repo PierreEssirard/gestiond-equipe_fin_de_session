@@ -301,14 +301,82 @@ export function createClassroom(canvas, opts = {}) {
      de chaque zone : peau légèrement satinée, yeux et lèvres humides, cuir brillant, tissus mats (au lieu d'une valeur unique) */
   const GLOSS = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness;\n#ifdef USE_ROUGHNESSMAP\n\troughnessFactor *= clamp( 1. - texture2D( roughnessMap, vRoughnessMapUv ).g, .34, 1. );\n#endif'); };
   const GLOSS_KEY = () => 'gloss-v1';
+  /* visage animé : chaque sommet du visage reçoit trois déplacements précalculés (mâchoire ouverte, sourire, sourcils levés),
+     dosés par personnage avec un uniforme vec3 (aucune recompilation) ; la fente des lèvres s'assombrit quand la bouche s'ouvre */
+  const FACE = (sh, m) => {
+    sh.uniforms.uFace = m.userData.face && m.userData.face.value && m.userData.face.value.isVector3 ? m.userData.face : (m.userData.face = { value: new THREE.Vector3() });
+    sh.vertexShader = 'uniform vec3 uFace;\nattribute vec3 aJaw;\nattribute vec3 aSmile;\nattribute vec4 aBrow;\nvarying float vSlit;\n' + sh.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\ttransformed += uFace.x * aJaw + max( uFace.y, 0. ) * aSmile + min( uFace.y, 0. ) * .6 * vec3( aSmile.x * .3, -aSmile.y, aSmile.z ) + uFace.z * aBrow.xyz;\n\tvSlit = aBrow.w * clamp( uFace.x * 2.2, 0., 1. );');
+    sh.fragmentShader = 'varying float vSlit;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( .09, .035, .03 ), vSlit );');
+  };
+  const GLOSSF = function (sh) { GLOSS(sh); FACE(sh, this); };
+  const GLOSSF_KEY = () => 'gloss-face-v1';
+  /* repères du visage trouvés dans l'espace de l'os de la tête (Mixamo : y vers le haut, z vers l'avant, en cm) :
+     pointe du nez, base du nez, menton → ligne de la bouche, commissures, sourcils */
+  function rigFace(n) {
+    const geo = n.geometry; if (geo.attributes.aJaw || !n.skeleton) return;
+    const sk = n.skeleton, hi = sk.bones.findIndex(b => /Head$/.test(b.name)), N = geo.attributes.position.count;
+    const jaw = new Float32Array(N * 3), smile = new Float32Array(N * 3), brow = new Float32Array(N * 4);
+    const put = () => { geo.setAttribute('aJaw', new THREE.BufferAttribute(jaw, 3)); geo.setAttribute('aSmile', new THREE.BufferAttribute(smile, 3)); geo.setAttribute('aBrow', new THREE.BufferAttribute(brow, 4)); };
+    if (hi < 0) return put();
+    const M = new THREE.Matrix4().multiplyMatrices(sk.boneInverses[hi], n.bindMatrix), Mi = M.clone().invert();
+    const P = geo.attributes.position, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, v = new THREE.Vector3();
+    const hp = new Float32Array(N * 3), hw = new Float32Array(N); let nh = 0, xmin = 1e9, xmax = -1e9;
+    for (let i = 0; i < N; i++) {
+      let w = 0; for (let k = 0; k < 4; k++) if (SI.getComponent(i, k) === hi) w += SW.getComponent(i, k);
+      hw[i] = w; if (w < .3) continue; v.fromBufferAttribute(P, i).applyMatrix4(M); hp[i * 3] = v.x; hp[i * 3 + 1] = v.y; hp[i * 3 + 2] = v.z;
+      if (w > .5) { nh++; xmin = Math.min(xmin, v.x); xmax = Math.max(xmax, v.x); }
+    }
+    if (nh < 200) return put();
+    const sc = (xmax - xmin) / 17.6;                    // échelle : largeur de tête de référence 17,6 cm
+    const BIN = .5 * sc, y0 = -6 * sc, NB = 60, prof = new Float32Array(NB).fill(-1e9);
+    for (let i = 0; i < N; i++) if (hw[i] > .5 && Math.abs(hp[i * 3]) < .8 * sc) { const b = Math.floor((hp[i * 3 + 1] - y0) / BIN); if (b >= 0 && b < NB) prof[b] = Math.max(prof[b], hp[i * 3 + 2]); }
+    const Y = b => y0 + (b + .5) * BIN;
+    let nb = -1; for (let b = 0; b < NB; b++) if (Y(b) > 0 && Y(b) < 11 * sc && (nb < 0 || prof[b] > prof[nb])) nb = b;
+    if (nb < 0) return put();
+    const zN = prof[nb]; let sb = nb; while (sb > 0 && !(prof[sb] > -1e8 && prof[sb] < zN - .6 * sc)) sb--;
+    let cb = sb; while (cb > 0 && (prof[cb - 1] < -1e8 || prof[cb - 1] >= zN - 4.5 * sc)) cb--;
+    const ySub = Y(sb) + .25 * sc, yChin = Y(cb) - .25 * sc; let yM = ySub - (ySub - yChin) * .36;
+    { /* ligne des lèvres : le creux le plus marqué du profil entre la lèvre inférieure et la lèvre supérieure */
+      const B2 = .25 * sc, lo = yChin + (ySub - yChin) * .3, n2 = Math.ceil((ySub - lo) / B2), pz = new Float32Array(n2).fill(NaN);
+      for (let i = 0; i < N; i++) if (hw[i] > .5 && Math.abs(hp[i * 3]) < .6 * sc) { const b = Math.floor((hp[i * 3 + 1] - lo) / B2); if (b >= 0 && b < n2 && hp[i * 3 + 2] > zN - 4 * sc) pz[b] = Math.max(isNaN(pz[b]) ? -1e9 : pz[b], hp[i * 3 + 2]); }
+      /* lèvre inférieure et lèvre supérieure = les deux bosses les plus saillantes ; la ligne des lèvres est le creux entre elles */
+      const hiY = ySub - (ySub - yChin) * .05, mx = [];
+      for (let b = 1; b < n2 - 1; b++) { if (isNaN(pz[b]) || lo + (b + .5) * B2 > hiY) continue; let ok = true; for (let k = -2; k <= 2; k++) if (k && b + k >= 0 && b + k < n2 && pz[b + k] > pz[b]) ok = false; if (ok) mx.push(b); }
+      mx.sort((p1, p2) => pz[p2] - pz[p1]);
+      const b1 = mx[0], b2 = mx.find(b => Math.abs(b - (b1 ?? 0)) * B2 >= .5 * sc);
+      if (b1 !== undefined && b2 !== undefined) { let bm = -1; for (let b = Math.min(b1, b2) + 1; b < Math.max(b1, b2); b++) if (!isNaN(pz[b]) && (bm < 0 || pz[b] < pz[bm])) bm = b; if (bm >= 0) yM = lo + (bm + .5) * B2; }
+    }
+    let zM = -1e9; for (let b = 0; b < NB; b++) if (Math.abs(Y(b) - yM) < .6 * sc) zM = Math.max(zM, prof[b]);
+    const piv = new THREE.Vector3(0, yM + .8 * sc, zM - 8.5 * sc), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), .2);
+    const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const M3 = new THREE.Matrix3().setFromMatrix4(Mi), d = new THREE.Vector3(), p = new THREE.Vector3(), yB = yM + 8.4 * sc, xc = 2.5 * sc;
+    for (let i = 0; i < N; i++) {
+      if (hw[i] < .3) continue;
+      const x = hp[i * 3], y = hp[i * 3 + 1], z = hp[i * 3 + 2], ax = Math.abs(x), w = Math.min(1, hw[i] * 1.4);
+      const front = ss(piv.z + 1 * sc, piv.z + 5 * sc, z);
+      /* mâchoire : tout ce qui est sous la ligne des lèvres pivote autour de l'articulation (devant l'oreille) */
+      const kj = ss(yM + .12 * sc, yM - .4 * sc, y) * front * (1 - ss(5.5 * sc, 7.5 * sc, ax)) * ss(yChin - 4 * sc, yChin, y) * w;
+      if (kj > 0) { p.set(x, y, z).sub(piv).applyQuaternion(q).add(piv).sub(v.set(x, y, z)).multiplyScalar(kj); d.copy(p).applyMatrix3(M3); jaw[i * 3] = d.x; jaw[i * 3 + 1] = d.y; jaw[i * 3 + 2] = d.z; }
+      /* fente des lèvres : bande fine au milieu de la bouche (assombrie quand elle s'ouvre) */
+      brow[i * 4 + 3] = .85 * (1 - ss(.12 * sc, .42 * sc, Math.abs(y - yM))) * (1 - ss(xc * .8, xc * 1.05, ax)) * ss(zM - 1.6 * sc, zM - .5 * sc, z) * w;
+      /* sourire : commissures qui remontent et s'étirent */
+      const dc = Math.hypot((ax - xc) / (1.6 * sc), (y - yM) / (1.3 * sc)), ks = Math.exp(-dc * dc * 1.6) * front * w;
+      if (ks > .01) { p.set(Math.sign(x) * .32 * sc, .42 * sc, -.18 * sc).multiplyScalar(ks).applyMatrix3(M3); smile[i * 3] = p.x; smile[i * 3 + 1] = p.y; smile[i * 3 + 2] = p.z; }
+      /* sourcils : bande au-dessus des yeux qui monte */
+      const kb = ss(yB - .9 * sc, yB + .2 * sc, y) * (1 - ss(yB + 2.4 * sc, yB + 4.5 * sc, y)) * (1 - ss(5 * sc, 7 * sc, ax)) * ss(zM - 4 * sc, zM - 1 * sc, z) * w;
+      if (kb > .01) { p.set(0, .5 * sc, .05 * sc).multiplyScalar(kb).applyMatrix3(M3); brow[i * 4] = p.x; brow[i * 4 + 1] = p.y; brow[i * 4 + 2] = p.z; }
+    }
+    put(); geo.userData.faceRig = { yM, yChin, ySub, zM, sc };
+  }
   /* profs (gros plans) : peau translucide (la lumière « déborde » en rouge dans l'ombre, comme une vraie peau),
      lumière de portrait douce qui suit la caméra et liseré de contre-jour. Uniforme partagé : aucune recompilation. */
   const profLight = { value: .4 };
   const SSS_PARS = THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
     'vec3 wr = skinK * vec3( .62, .3, .2 );\n\tvec3 dif = clamp( ( dot( geometryNormal, directLight.direction ) + wr ) / ( 1. + wr ), 0., 1. );\n\treflectedLight.directDiffuse += mix( irradiance, dif * directLight.color, skinK ) * BRDF_Lambert( material.diffuseColor );');
-  const PROF = body => sh => {
+  const PROF = body => function (sh) {
     sh.uniforms.profLight = profLight;
-    if (body) GLOSS(sh);
+    if (body) { GLOSS(sh); FACE(sh, this); }
     sh.fragmentShader = 'uniform float profLight;\nfloat skinK = 0.;\n' + sh.fragmentShader
       .replace('#include <lights_physical_pars_fragment>', SSS_PARS)
       .replace('#include <lights_fragment_begin>', (body ? '#ifdef USE_ROUGHNESSMAP\n\tskinK = smoothstep( .35, .8, texture2D( roughnessMap, vRoughnessMapUv ).b );\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( .3, .59, .11 ) ) ) * vec3( 1.06, .98, .94 ), .14 * skinK );\n#endif\n' : '') + '#include <lights_fragment_begin>')
@@ -318,13 +386,15 @@ export function createClassroom(canvas, opts = {}) {
 	outgoingLight += profLight * ( diffuseColor.rgb * key * vec3( 1., .93, .86 ) * ( .32 + .2 * skinK ) + rim * vec3( .85, .9, 1. ) * ${body ? '.55' : '.18'} * ( 1. - .5 * skinK ) ); }
 #include <opaque_fragment>`);
   };
-  const PROF_KEY = [() => 'prof-v1', () => 'prof-v1b'];
+  const PROF_KEY = [() => 'prof-v2', () => 'prof-v1b'];
   const loadModel = name => modelCache[name] || (modelCache[name] = track(loader.loadAsync(base + name + '.glb' + BUST)).then(g => {
     g.scene.traverse(n => { if (n.isMesh) { const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(m => { [m.map, m.normalMap].forEach(t => { if (t) t.anisotropy = Math.min(LITE ? 4 : 8, renderer.capabilities.getMaxAnisotropy()); });   /* visages nets même de biais */
       if (/^acc_/.test(m.name)) return;   /* bijoux : matériaux d'origine (nacre, argent) */
       m.metalness = 0; m.metalnessMap = null;
+      /* corps marqué « transparent » (Ben) : l'intérieur des yeux et de la bouche passait devant le visage → corps opaque, cornée découpée */
+      if (/_body$/.test(m.name) && m.transparent) { m.transparent = false; m.depthWrite = true; m.alphaTest = .5; }
       const prof = /^(joe|louise)/.test(name);
-      if (m.roughnessMap && /_body$/.test(m.name)) { m.roughness = 1; m.onBeforeCompile = prof ? PROF(true) : GLOSS; m.customProgramCacheKey = prof ? PROF_KEY[0] : GLOSS_KEY; }
+      if (m.roughnessMap && /_body$/.test(m.name)) { m.roughness = 1; m.onBeforeCompile = prof ? PROF(true) : GLOSSF; m.customProgramCacheKey = prof ? PROF_KEY[0] : GLOSSF_KEY; if (n.isSkinnedMesh) rigFace(n); }
       else { m.roughnessMap = null; m.roughness = /hair|eye|lash/i.test(m.name) ? .55 : .78; if (prof) { m.onBeforeCompile = PROF(false); m.customProgramCacheKey = PROF_KEY[1]; } }
       m.envMapIntensity = charEnv;
       /* cheveux et cils : bords de mèches adoucis par l'anticrénelage (alpha-to-coverage) au lieu d'un découpage net */
@@ -492,6 +562,10 @@ export function createClassroom(canvas, opts = {}) {
         if (vt && /_body$/.test(n.material.name)) n.material = varMat(n.material, vt);
         if (ht && /_hair$/.test(n.material.name)) n.material = varMat(n.material, ht); } });
       if (look.scale) m.scale.setScalar(look.scale);
+      /* matériau de peau propre à ce personnage : son visage bouge sans entraîner les autres (même shader, pas de recompilation) */
+      a.faceU = { value: new THREE.Vector3() };
+      m.traverse(n => { if (n.isMesh && n.geometry && n.geometry.attributes.aJaw && /_body$/.test(n.material.name)) {
+        const c = n.material.clone(); c.onBeforeCompile = n.material.onBeforeCompile; c.customProgramCacheKey = n.material.customProgramCacheKey; c.userData.face = a.faceU; n.material = c; } });
       if (!compiledOnce) { compiledOnce = true; setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) { } }, 0); }
       const B = {}; m.traverse(n => { if (n.isBone) B[n.name] = n; });
       a.bones = B; a.mixer = new THREE.AnimationMixer(m); a.actions = {};
@@ -512,6 +586,7 @@ export function createClassroom(canvas, opts = {}) {
   function react(id, kind, sec = 2.5) { const a = people.get(id); if (a) a.react = { kind, until: T + sec }; }
   function jump(id, sec = 2.2) { const a = people.get(id); if (a) { a.jumpT0 = T; a.jumpUntil = T + sec; } }
   function talk(id, sec) { const a = people.get(id); if (a) a.talk = T + sec; }
+  function voice(id, fn) { const a = people.get(id); if (a) a.level = fn; }   // niveau de la voix entendue (0..1), pour synchroniser les lèvres
   function setVisible(id, v) { const a = people.get(id); if (a) a.root.visible = v; }
   function place(id, x, z, yaw) { const a = people.get(id); if (!a) return; a.x = x; a.z = z; a.path = []; if (yaw !== undefined) a.yaw = a.tyaw = yaw; a.sitting = false; a.sit = 0; }
 
@@ -580,18 +655,18 @@ export function createClassroom(canvas, opts = {}) {
       const k = a.sit;
       ['LeftUpLeg', 'RightUpLeg'].forEach(n => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, 1.45 * k)));
       ['LeftLeg', 'RightLeg'].forEach(n => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, -1.45 * k)));
-      if (r === 'cheer') ['LeftArm', 'RightArm'].forEach((n, i) => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, -1.2 - Math.abs(Math.sin(T * 6 + i)) * .5)));
+      if (r === 'cheer') ['LeftArm', 'RightArm'].forEach((n, i) => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, -1.2 - (.5 - .5 * Math.cos(T * 6 + i * 1.3)) * .5)));
     }
     if ((a.id === 'P' || a.id === 'M') && !(a.jumpUntil > T) && r !== 'cheer' && a.sit < .5) {   // profs : bras relâchés le long du corps (posture plus naturelle)
       if (B.LeftArm) B.LeftArm.quaternion.multiply(qx.setFromAxisAngle(AZ, .16));
       if (B.RightArm) B.RightArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -.16));
       const br = Math.sin(T * 1.55 + (a.id === 'P' ? 0 : 1.7));      // respiration et coudes souples : jamais figés comme un mannequin
       if (B.Spine2) B.Spine2.quaternion.multiply(qx.setFromAxisAngle(AX, br * .012));
-      if (B.LeftForeArm) B.LeftForeArm.quaternion.multiply(qx.setFromAxisAngle(AX, -.2 - br * .02));
-      if (B.RightForeArm && !(a.talk > T)) B.RightForeArm.quaternion.multiply(qx.setFromAxisAngle(AX, -.26 - br * .02));
+      if (B.LeftForeArm) B.LeftForeArm.quaternion.multiply(qx.setFromAxisAngle(AZ, .2 + br * .02));
+      if (B.RightForeArm) B.RightForeArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -.24 - br * .02));
     }
     if (a.jumpUntil > T) {                    // saut de joie : bras en V au-dessus de la tête, jambes qui amortissent
-      const k = Math.min(1, (T - a.jumpT0) / .12, (a.jumpUntil - T) / .3), land = (1 - Math.min(1, hop / .07)) * k;
+      const k0 = Math.min(1, (T - a.jumpT0) / .2, (a.jumpUntil - T) / .35), k = k0 * k0 * (3 - 2 * k0), land = (1 - Math.min(1, hop / .07)) * k;
       if (B.LeftArm) B.LeftArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -2.5 * k));
       if (B.RightArm) B.RightArm.quaternion.multiply(qx.setFromAxisAngle(AZ, 2.5 * k));
       ['LeftUpLeg', 'RightUpLeg'].forEach(n => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, .4 * land)));
@@ -604,7 +679,37 @@ export function createClassroom(canvas, opts = {}) {
       if (B.LeftShoulder) B.LeftShoulder.quaternion.multiply(qx.setFromAxisAngle(AZ, s1 * .05));
       if (B.RightShoulder) B.RightShoulder.quaternion.multiply(qx.setFromAxisAngle(AZ, -s1 * .05));
     }
-    if (a.talk > T && B.Head) { B.Head.quaternion.multiply(qx.setFromAxisAngle(AX, Math.sin(T * 5.5) * .06)); B.Head.quaternion.multiply(qx.setFromAxisAngle(AY, Math.sin(T * 1.7) * .15)); if (B.RightForeArm) B.RightForeArm.quaternion.multiply(qx.setFromAxisAngle(AX, -.5 - Math.sin(T * 3.1) * .3)); }
+    /* parole : enveloppe douce (pas de geste qui démarre ou s'arrête d'un coup), gestes faits de plusieurs ondes lentes superposées */
+    a.tk = lerp(a.tk || 0, a.talk > T ? 1 : 0, Math.min(1, udt * 4));
+    if (a.tk > .005) {
+      const tk = a.tk, ph = a.gs, beat = .5 + .5 * Math.sin(T * 2.3 + ph) * Math.sin(T * 1.13 + ph * .7), beat2 = Math.max(0, Math.sin(T * 1.7 + ph * 1.9));
+      if (B.Head) {
+        B.Head.quaternion.multiply(qx.setFromAxisAngle(AX, (Math.sin(T * 4.1 + ph) * .6 + Math.sin(T * 6.7 + ph * 1.3) * .4) * .04 * tk * (.5 + beat)));
+        B.Head.quaternion.multiply(qx.setFromAxisAngle(AY, Math.sin(T * 1.05 + ph) * .1 * tk));
+        B.Head.quaternion.multiply(qx.setFromAxisAngle(AZ, Math.sin(T * .77 + ph * 2) * .045 * tk));
+      }
+      if (B.Spine2) B.Spine2.quaternion.multiply(qx.setFromAxisAngle(AY, Math.sin(T * .63 + ph) * .045 * tk));
+      if (a.sit < .5 && !(a.jumpUntil > T) && r !== 'cheer') {
+        if (B.RightArm) B.RightArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -.06 * tk));
+        if (B.RightForeArm) { B.RightForeArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -(.45 + .45 * beat) * tk)); B.RightForeArm.quaternion.multiply(qx.setFromAxisAngle(AX, -.22 * beat * tk)); }
+        if (B.RightHand) B.RightHand.quaternion.multiply(qx.setFromAxisAngle(AY, (Math.sin(T * 2.9 + ph) * .35 - .2) * tk));
+        if (B.LeftArm) B.LeftArm.quaternion.multiply(qx.setFromAxisAngle(AZ, .05 * beat2 * tk));
+        if (B.LeftForeArm) { B.LeftForeArm.quaternion.multiply(qx.setFromAxisAngle(AZ, .6 * beat2 * tk)); B.LeftForeArm.quaternion.multiply(qx.setFromAxisAngle(AX, -.15 * beat2 * tk)); }
+        if (B.LeftHand) B.LeftHand.quaternion.multiply(qx.setFromAxisAngle(AY, .3 * beat2 * tk));
+      }
+    }
+    /* expressions : ouverture de la bouche (voix réelle si on l'entend, sinon syllabes), sourire, sourcils */
+    if (a.faceU && !a.faceLock) {
+      let open = 0;
+      if (a.talk > T) { const lv = a.level ? a.level() : -1; open = lv >= 0 ? lv : Math.max(0, Math.min(1, Math.sin(T * 9.7 + a.gs) * .5 + Math.sin(T * 14.9 + a.gs * 1.7) * .32 + Math.sin(T * 3.3 + a.gs) * .3 + .2)); }
+      let smile = a.id === 'P' ? .45 : a.id === 'M' ? .22 : .16, brw = a.talk > T ? .25 + .55 * Math.max(0, Math.sin(T * 1.9 + a.gs)) ** 3 : 0;
+      if (r === 'laugh') { smile = 1; open = Math.max(open, .35 + .3 * (.5 + .5 * Math.sin(T * 15))); brw = .5; }
+      else if (r === 'cheer') { smile = .95; open = Math.max(open, .45); brw = .8; }
+      else if (r === 'sad') { smile = -.8; brw = -.2; }
+      if (a.jumpUntil > T) { open = Math.max(open, .5); brw = 1; smile = 1; }
+      const f = a.faceU.value, ko = 1 - Math.exp(-udt * (open > f.x ? 26 : 14));
+      f.set(f.x + (open - f.x) * ko, f.y + (smile - f.y) * (1 - Math.exp(-udt * 5)), f.z + (brw - f.z) * (1 - Math.exp(-udt * 6)));
+    }
   }
 
   /* ---------- caméra ---------- */
@@ -834,5 +939,5 @@ export function createClassroom(canvas, opts = {}) {
   const setScale = x => { rs = x; lastL = last = null; cappedL = capped = false; fpsN = 0; fpsT0 = performance.now(); applyRes(); };
   const stats = () => ({ fps: Math.round(fps), scale: rs, ao: !!(gtao && gtao.enabled), bloom: !!(bloom && bloom.enabled), dof: !!(dof && dof.enabled), calls: renderer.info.render.calls, tris: renderer.info.render.triangles,
     shadows: renderer.shadowMap.enabled, post: !!(composer && hq), pr: renderer.getPixelRatio(), lite: LITE, lost, restored, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures, sunBaked: roomSunBaked });
-  return { get room() { return roomOn; }, get cams() { return Object.keys(CAMS); }, get progress() { return loadN ? Math.min(1, loadDone / loadN) : 0; }, settled, jump, setLevel: n => { setLevel(n); auto = false; }, get view() { return { key: camKey, follow: { ...fol } }; }, setScale, stats, ready, setQuality, scene, camera, renderer, addPerson, removePerson, moveTo, sitAt, react, talk, place, setVisible, cam, follow, advance, drive, tick, resize, screenPos, setZones, setLine, setFlag, setScreen, setPodium, burst, people, get T() { return T; } };
+  return { get room() { return roomOn; }, get cams() { return Object.keys(CAMS); }, get progress() { return loadN ? Math.min(1, loadDone / loadN) : 0; }, settled, jump, setLevel: n => { setLevel(n); auto = false; }, get view() { return { key: camKey, follow: { ...fol } }; }, setScale, stats, ready, setQuality, scene, camera, renderer, addPerson, removePerson, moveTo, sitAt, react, talk, voice, place, setVisible, cam, follow, advance, drive, tick, resize, screenPos, setZones, setLine, setFlag, setScreen, setPodium, burst, people, get T() { return T; } };
 }
