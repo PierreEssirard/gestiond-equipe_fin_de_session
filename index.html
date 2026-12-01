@@ -44,13 +44,13 @@ html,body{height:100%;margin:0;background:#0c1113;color:var(--ink);font:500 18px
 #join b{font:800 28px/1 "Barlow Condensed",sans-serif;color:var(--acc);letter-spacing:.06em}
 #join p{margin:0;color:var(--mut);font-size:14px;font-weight:600}
 #join .url{color:var(--ink);font-size:13px;word-break:break-all;max-width:260px}
-body.lobby #join{right:50%;bottom:50%;transform:translate(calc(50% + 24vw),50%);grid-template-columns:1fr;text-align:center;padding:24px;width:min(34vw,440px)}
-body.lobby #join .qr{width:100%;max-width:340px;margin:auto}
-body.lobby #join b{font-size:56px}
+body.lobby #join{right:24px;bottom:50%;transform:translateY(50%);grid-template-columns:1fr;text-align:center;padding:20px;width:min(25vw,360px)}
+body.lobby #join .qr{width:100%;max-width:300px;margin:auto}
+body.lobby #join b{font-size:48px}
 body.lobby #join .url{max-width:none;font-size:15px}
-#lobbyL{position:fixed;left:24px;top:120px;bottom:90px;width:min(52vw,820px);padding:26px;display:none;flex-direction:column;gap:16px}
+#lobbyL{position:fixed;left:24px;top:110px;bottom:90px;width:min(31vw,500px);padding:22px;display:none;flex-direction:column;gap:16px}
 body.lobby #lobbyL{display:flex}
-#lobbyL h1{margin:0;font:800 clamp(48px,5.4vw,96px)/.95 "Barlow Condensed",sans-serif;text-wrap:balance}
+#lobbyL h1{margin:0;font:800 clamp(40px,4.2vw,80px)/.95 "Barlow Condensed",sans-serif;text-wrap:balance}
 #lobbyL h1 em{font-style:normal;color:var(--acc)}
 #lobbyL .sub{color:var(--mut);font-weight:600;font-size:clamp(15px,1.2vw,20px)}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}
@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=30';
-import { connect } from './net.js?v=30';
-import { keyFor, spoken, NARR } from './voices.js?v=30';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=30';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=30';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=30';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=31';
+import { connect } from './net.js?v=31';
+import { keyFor, spoken, NARR } from './voices.js?v=31';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=31';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=31';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=31';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -224,8 +224,8 @@ $('bootGo').onclick = startGame;
 $('boot').addEventListener('click', () => { if (bootReady) startGame(); });
 
 /* ---------- personnages fixes ---------- */
-R.addPerson('M', { model: 'louise_hd' }, { x: -2.7, z: -5.3, yaw: 0, spd: 1.2, fast: true });
-R.addPerson('P', { model: 'joe_hd' }, { x: .5, z: -5.4, yaw: 0, spd: 1.2, fast: true });
+R.addPerson('M', { model: 'louise_hd' }, { x: -1.85, z: -5.0, yaw: .12, spd: 1.2, fast: true });
+R.addPerson('P', { model: 'joe_hd' }, { x: -.25, z: -5.05, yaw: -.12, spd: 1.2, fast: true });
 R.addPerson('K', { model: 'leonard' }, { x: 2.3, z: -4.0, yaw: Math.PI / 2 });
 R.addPerson('Mi', { model: 'ben' }, { x: 4.5, z: -4.0, yaw: -Math.PI / 2 });
 R.setVisible('K', false); R.setVisible('Mi', false);
@@ -322,7 +322,8 @@ function enter() {
   document.body.classList.toggle('lobby', st.k === 'lobby');
   document.body.classList.remove('withjoin');
   R.setZones(false); R.setLine(false); R.setFlag(null); R.setPodium(false); R.setVisible('K', false); R.setVisible('Mi', false);
-  R.moveTo('M', -2.7, -5.3, { face: 0 }); R.moveTo('P', .5, -5.4, { face: 0 });
+  if (st.k === 'lobby') { R.moveTo('M', -1.85, -5.0, { face: .12 }); R.moveTo('P', -.25, -5.05, { face: -.12 }); }   // accueil : côte à côte, bien visibles au centre
+  else { R.moveTo('M', -2.7, -5.3, { face: 0 }); R.moveTo('P', .5, -5.4, { face: 0 }); }
   banner('');
   if (st.k === 'lobby') { setCam('lobby'); avatars.forEach((a, pid) => goHome(pid)); R.setScreen({ top: GAME.title, main: 'Scannez le code QR pour rejoindre la partie', foot: 'Code : ' + ROOM }); whenStarted(() => later(1200, () => { if (cur().k === 'lobby') { narrate(NARR.welcome); say(LINES.lobby); } })); }
   if (st.k === 'intro') {

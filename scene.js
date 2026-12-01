@@ -610,7 +610,7 @@ export function createClassroom(canvas, opts = {}) {
   /* ---------- caméra ---------- */
   const CAMS = {
     wide: [[7.2, 2.85, 6.2], [-1.6, .25, -2.6]],
-    lobby: [[7.0, 2.8, 6.0], [-1.0, .35, -2.2]],
+    lobby: [[-1.0, 2.2, 1.6], [-1.05, 1.0, -5.0]],     // accueil : les deux profs au centre de l'écran, entre le titre et le code QR
     profs: [[-.3, 1.7, -2.3], [-1.1, 1.42, -5.6]],
     scene: [[7.5, 1.62, -3.0], [3.7, 1.25, -4.4]],
     line: [[0, 2.75, -.4], [0, .85, 5.6]],
