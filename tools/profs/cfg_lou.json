@@ -194,5 +194,6 @@
  "relief": 3.5,
  "flatten": 0.55,
  "relief_fine": 2.2,
- "denoise": 14
+ "denoise": 14,
+ "keep_mouth": 1.15
 }

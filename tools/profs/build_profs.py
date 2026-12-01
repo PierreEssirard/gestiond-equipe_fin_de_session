@@ -16,11 +16,11 @@ def pack(P, N, I, M, UV=None):
 # ---------------- Philippe ----------------
 face.run(json.load(open('cfg_joe.json')))
 g = geo('joe_geo_m.json'); tex = load('out/joe_diffuse.png')
-tex = recolor(tex, uvmask(mesh(g, '_Suit'), S), (38, 40, 46), .9)                 # veste anthracite
-tex = recolor(tex, uvmask(mesh(g, '_Pants'), S), (48, 50, 56), .55)               # pantalon sombre
-sm = uvmask(mesh(g, '_Shirt'), S); shirt = srgb2lin(pattern(S, (24, 25, 34), [(92, 74, 116), (120, 116, 132), (62, 48, 84), (150, 146, 160)], density=.09, r=(1.2, 3)))
-L = srgb2lin(tex) @ lumw; rel = (L / (L[sm].mean() + 1e-6)) ** .6
-t = srgb2lin(tex); t[sm] = (shirt * rel[..., None])[sm]; tex = lin2srgb(np.clip(t, 0, 1))        # chemise sombre à motifs
+tex = recolor(tex, uvmask(mesh(g, '_Suit'), S), (36, 46, 70), .85)               # costume bleu nuit, coupe ajustée
+tex = recolor(tex, uvmask(mesh(g, '_Pants'), S), (34, 43, 64), .6)                # pantalon assorti
+tex = recolor(tex, uvmask(mesh(g, '_Shirt'), S), (240, 241, 238), .55)            # chemise blanche nette
+tex = recolor(tex, uvmask(mesh(g, '_Tie'), S), (84, 20, 34), .7)                  # cravate bordeaux
+tex = recolor(tex, uvmask(mesh(g, '_Shoes'), S), (74, 44, 28), .6)                # richelieus cognac
 tex = iris(tex, (760, 0, 1120, 200), (118, 104, 62))                              # yeux noisette-vert
 tex = sclera(tex, (760, 0, 1120, 200))
 Pj, Nj, Uj, Tj = face.load_head('joe_geo_m.json'); posj, _, covj = face.raster(Pj, Nj, Uj, Tj, S); Wj = np.load('out/joe_diffuse.png.w.npy')
@@ -43,12 +43,12 @@ cen = HP[HI].mean(1); ax = np.abs(cen[:, 0])
 recede = (cen[:, 2] > .035) & (ax > .026) & (ax < .078) & (cen[:, 1] > 1.685) & (cen[:, 1] < 1.70 + (ax - .026) * 1.05)
 hair_keep = np.arange(len(HI)); print('mèches retirées aux tempes :', int(recede.sum()), 'triangles')
 json.dump({'images': {'Ch33_1001_Diffuse': '../out/joe_final.png', 'Ch33_1001_Normal': '../out/joe_normal.png', 'Ch33_1002_Diffuse': '../out/joe_hair.png'},
-           'hide': ['Ch33_Tie'], 'vcolor': {'Ch33_Hair': hair_vc.ravel().tolist()}, 'cut': {'Ch33_Hair': hair_keep.tolist()}, 'boneScale': {'Head': [1.04, .96, 1.0]}}, open('spec_joe.json', 'w'))
+           'hide': [], 'vcolor': {'Ch33_Hair': hair_vc.ravel().tolist()}, 'cut': {'Ch33_Hair': hair_keep.tolist()}, 'boneScale': {'Head': [1.04, .96, 1.0]}}, open('spec_joe.json', 'w'))
 
 # ---------------- Mélanie ----------------
 face.run(json.load(open('cfg_lou.json')))
 g = geo('louise_geo_m.json'); B = head_bones(g); tex = load('out/lou_diffuse.png')
-tex = recolor(tex, uvmask(mesh(g, '_Suit'), S), (234, 232, 226), .75)            # chemisier blanc
+tex = recolor(tex, uvmask(mesh(g, '_Suit'), S), (172, 134, 94), .8)              # blazer camel, coupe ajustée
 tex = recolor(tex, uvmask(mesh(g, '_Shirt'), S), (243, 242, 238), .6)
 tex = iris(tex, (680, 0, 1040, 220), (112, 86, 52))                               # yeux noisette
 tex = sclera(tex, (680, 0, 1040, 220))
@@ -56,7 +56,7 @@ Ph, Nh, Uh, Th = face.load_head('louise_geo_m.json'); pos_h, _, cov_h = face.ras
 scalp = cov_h & ((tex @ lumw) < .2) & (Wf < .02) & (pos_h[..., 1] > 1.6)
 UVBOX = (.315, .507, .459, .995)
 import os
-HAIR = {'ncard': 60, 'nrow': 36, 'layers': ((0.0, 0.0), (.006, .45))} if os.environ.get('LITE') != '1' else {'ncard': 40, 'nrow': 26, 'layers': ((0.0, 0.0),)}
+HAIR = {'ncard': 84, 'nrow': 36, 'layers': ((0.0, 0.0), (.005, .4), (.010, .75))} if os.environ.get('LITE') != '1' else {'ncard': 40, 'nrow': 26, 'layers': ((0.0, 0.0),)}
 hair = load('louise_hd_Ch07_1002_Diffuse.png')
 box = np.zeros((S, S), bool); box[int(UVBOX[1] * S) - 4:int(UVBOX[3] * S) + 4, int(UVBOX[0] * S) - 4:int(UVBOX[2] * S) + 4] = True
 hm = (uvmask(mesh(g, '_Hair'), S, grow=6) | box) & ~uvmask(mesh(g, '_Eyelashes'), S, grow=2)

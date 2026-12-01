@@ -107,6 +107,12 @@ def run(cfg):
     U = cfg.get('up', 4); photoU = enhance(photo, U, cfg.get('clahe', 1.8), cfg.get('sharpen', 1.0), cfg.get('sharp_sigma', .9), cfg.get('denoise', 0))
     col = bilinear(photoU, pp[..., 0] * U + (U - 1) / 2, pp[..., 1] * U + (U - 1) / 2); a = bilinear(alpha_ph[..., None], pp[..., 0], pp[..., 1])[..., 0]
     W = np.where(cov, a * facing, 0).astype(np.float32)
+    if cfg.get('keep_mouth') and cfg.get('lm3'):      # bouche du personnage d'origine (lèvres fermées, sourire discret) au lieu du sourire figé de la photo
+        L3m = json.load(open(cfg['lm3'])); mr, ml = np.array(L3m['mouthR']), np.array(L3m['mouthL']); lt, lb = np.array(L3m['lipTop']), np.array(L3m['lipBot'])
+        cx, cy = (mr[0] + ml[0]) / 2, (lt[1] + lb[1]) / 2; hw_, hh_ = abs(ml[0] - mr[0]) / 2 * cfg['keep_mouth'] + .006, (lt[1] - lb[1]) / 2 + .011
+        e = ((pos[..., 0] - cx) / hw_) ** 2 + ((pos[..., 1] - cy) / hh_) ** 2
+        km = np.clip((1.45 - e) / .9, 0, 1) * (pos[..., 2] > lb[2] - .035); km = km * km * (3 - 2 * km)
+        W = W * (1 - km)
     W = np.asarray(Image.fromarray((W * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255 * cov
     # teint commun : cible entre le teint de la photo et celui du personnage ; visage ET reste de la peau (cou, oreilles, mains) y sont ramenés
     P2, N2, UV2, Tall = load_all(cfg['geo'])

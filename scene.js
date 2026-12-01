@@ -340,7 +340,7 @@ export function createClassroom(canvas, opts = {}) {
      précalculé dans une texture ; seul le soleil direct reste en temps réel (ombres des personnages).
      En cas d'échec de chargement, le décor procédural reste affiché : le jeu fonctionne toujours. */
   let roomOn = false, useAO = true, roomSunBaked = false;
-  const BUST = '?v=21';                                   // nouvelle version des fichiers : pas de mélange avec un cache ancien
+  const BUST = '?v=22';                                   // nouvelle version des fichiers : pas de mélange avec un cache ancien
   const ROOMURL = opts.room === false ? null : (opts.room || base + (LITE ? 'room_m.glb' : 'room.glb'));
   const killIBLDiffuse = THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', '');
   const NODIRECT = '#include <lights_fragment_end>\n\treflectedLight.directDiffuse = vec3( 0. ); reflectedLight.directSpecular = vec3( 0. );';
@@ -551,6 +551,7 @@ export function createClassroom(canvas, opts = {}) {
       const tg = speaker && speaker !== a ? speaker : null, tx = tg ? tg.x : 0, tz = tg ? tg.z : -5.8;
       let want = a.walking || a.jumpUntil > T ? 0 : Math.atan2(tx - a.x, tz - a.z) - a.yaw;
       want = Math.atan2(Math.sin(want), Math.cos(want));
+      if (!tg && Math.abs(want) > 1.4) want = 0;            // le tableau est derrière (profs face à la classe) : on regarde devant soi
       want = Math.max(-.95, Math.min(.95, want)) + (tg ? 0 : Math.sin(T * .23 + a.gs) * .28 + Math.sin(T * .61 + a.gs * 2.3) * .12);
       a.gaze = lerp(a.gaze || 0, Math.max(-1.05, Math.min(1.05, want)), Math.min(1, udt * (tg ? 4 : 1.6)));
       if (B.Neck) B.Neck.quaternion.multiply(qx.setFromAxisAngle(AY, a.gaze * .4));
@@ -561,6 +562,10 @@ export function createClassroom(canvas, opts = {}) {
       ['LeftUpLeg', 'RightUpLeg'].forEach(n => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, 1.45 * k)));
       ['LeftLeg', 'RightLeg'].forEach(n => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, -1.45 * k)));
       if (r === 'cheer') ['LeftArm', 'RightArm'].forEach((n, i) => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, -1.2 - Math.abs(Math.sin(T * 6 + i)) * .5)));
+    }
+    if ((a.id === 'P' || a.id === 'M') && !(a.jumpUntil > T) && r !== 'cheer' && a.sit < .5) {   // profs : bras relâchés le long du corps (posture plus naturelle)
+      if (B.LeftArm) B.LeftArm.quaternion.multiply(qx.setFromAxisAngle(AZ, .16));
+      if (B.RightArm) B.RightArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -.16));
     }
     if (a.jumpUntil > T) {                    // saut de joie : bras en V au-dessus de la tête, jambes qui amortissent
       const k = Math.min(1, (T - a.jumpT0) / .12, (a.jumpUntil - T) / .3), land = (1 - Math.min(1, hop / .07)) * k;
