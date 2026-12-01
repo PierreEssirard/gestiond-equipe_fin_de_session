@@ -32,6 +32,7 @@ export function allLines(GAME, LINES) {
   add('N', NARR.welcome);
   GAME.acts.forEach((a, i) => {
     add('N', NARR.intro(i, a));
+    (a.intro || []).forEach(([w, t]) => add(w, t));
     a.qs.forEach((q, qi) => {
       add('N', NARR.question(a, q, qi));
       add('N', NARR.reveal(a, q, GAME.corners));
@@ -43,6 +44,7 @@ export function allLines(GAME, LINES) {
   pairs(LINES.lobby);
   Object.values(LINES.intro).forEach(pairs);
   ['lobbyMore', 'waiting', 'great', 'mid', 'bad', 'none'].forEach(k => (LINES[k] || []).forEach(pairs));
+  Object.values(LINES.podium || {}).forEach(pairs);
   ['claude', 'waitMatch', 'tenSec', 'sitDown', 'youhou', 'babil', 'raceWin', 'matchGreat', 'matchMid', 'matchBad', 'final'].forEach(k => pairs(LINES[k] || []));
   const seen = new Set();
   return out.filter(l => { const k = keyFor(l.who, l.text); if (seen.has(k)) return false; seen.add(k); return true; });

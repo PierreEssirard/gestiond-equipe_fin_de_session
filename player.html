@@ -101,11 +101,11 @@ input[type=range]{width:100%;height:56px;accent-color:var(--acc)}
 <main id="m"><div class="state"><p class="mut">Connexion…</p></div></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME } from './config.js?v=26';
-import { connect } from './net.js?v=26';
-import { pruneSent, phoneMode, hash, sampleSnaps, makeClock } from './logic.js?v=26';
-import { genreDuPrenom } from './prenoms.js?v=26';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=26';
+import { GAME } from './config.js?v=27';
+import { connect } from './net.js?v=27';
+import { pruneSent, phoneMode, hash, sampleSnaps, makeClock } from './logic.js?v=27';
+import { genreDuPrenom } from './prenoms.js?v=27';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=27';
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
 const typo = s => s.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
@@ -137,7 +137,7 @@ async function start() {
   async function boot3d() {
     if (V || booting || !want3d) return; booting = true;
     try {
-      const mod = await import('./scene.js?v=26');
+      const mod = await import('./scene.js?v=27');
       V = makeView(mod);
     } catch (e) { console.warn('3D indisponible', e); want3d = false; }
     booting = false; render(); if (V) V.sync();
@@ -163,9 +163,12 @@ async function start() {
       if (buf.length && sn.t <= buf[buf.length - 1].t) return;
       buf.push(sn); if (buf.length > 40) buf.splice(0, buf.length - 40);
     });
+    let lastBurst;
     function applyWorld(w) {
       if (!w) return; lastWorld = w;
       R.setZones(!!w.zones?.[0], w.zones?.[1] ?? -1, w.zones?.[2] ?? undefined); R.setLine(!!w.line); R.setFlag(w.flag ?? null);
+      R.setPodium(!!w.podium);
+      if (lastBurst === undefined) lastBurst = w.burst || 0; else if (w.burst && w.burst !== lastBurst) { lastBurst = w.burst; R.burst(); }   // confettis : seulement en direct
       if (w.screen) R.setScreen(w.screen);
     }
     net.onWorld(applyWorld);
@@ -194,6 +197,7 @@ async function start() {
     /* caméra : toujours sur son propre joueur (de face pour voir sa réaction au résultat) */
     let curView = null;
     function view() {
+      if (state && state.kind === 'podium') { if (curView !== 'podium') { curView = 'podium'; R.cam('podium'); } return; }
       const k = state && (state.phase === 'reveal' || state.kind === 'final') ? 'front' : 'back';
       if (!R.people.has(pid)) { if (curView !== 'wide') { curView = 'wide'; R.cam('wide'); } return; }
       if (curView === k) return; curView = k; R.follow(pid, k);
@@ -287,6 +291,16 @@ async function start() {
     if (s.kind === 'intro') {
       if (D) return done(`<div class="card"><div class="kick">Activité ${s.act.i + 1} sur ${s.act.n}</div><h2>${esc(s.act.name)}</h2><p class="mut">${esc(s.act.rule)}</p></div>`, false, 'Écoutez la consigne');
       return done(`<div class="kick">Activité ${s.act.i + 1} sur ${s.act.n}</div><h1>${esc(s.act.name)}</h1><p>${esc(s.act.rule)}</p><div class="state"><span class="pill">Préparez-vous</span></div>`);
+    }
+    if (s.kind === 'podium') {
+      const top = s.podium || [], n = top.length, i = top.findIndex(p => p.id === pid), shown = s.podiumShown || 0, { r, n: tot } = rank();
+      if (i >= 0 && n - i <= shown) {
+        const t = `${i + 1}${i ? 'e' : 're'} place !`;
+        if (D) { done(`<div class="card"><h2>Vous êtes sur le podium !</h2><p class="mut">${me.score || 0} points</p></div>`, false, 'Le podium'); big('🏆 ' + t, (me.score || 0) + ' pts', 'ok'); return; }
+        return done(`<div class="state"><span class="kick">Le podium</span><div class="mega ok">${t}</div><h2>Vous êtes sur le podium !</h2><p class="mut">${me.score || 0} points</p></div>`);
+      }
+      if (D) return done(`<div class="card"><h2>Le podium</h2><p class="mut">${esc('Regardez l’écran : qui monte sur le podium ?')}</p></div>`, false, 'Le podium');
+      return done(`<div class="state"><span class="kick">Le podium</span><h2>${shown ? 'Qui sera premier ?' : 'Roulement de tambour…'}</h2><p class="mut">Vous êtes ${r}<sup>e</sup> sur ${tot} · ${me.score || 0} points.</p></div>`);
     }
     if (s.kind === 'final') {
       const { r, n } = rank();

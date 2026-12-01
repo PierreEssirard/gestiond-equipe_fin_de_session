@@ -61,7 +61,12 @@ export function scoreRound(type, q, ans, teamOf) {
       firsts.forEach(x => pts[x.pid] += 50); extra.firsts = firsts.map(x => x.pid);
     }
   }
+  if (q.mult > 1) for (const k in pts) pts[k] *= q.mult;     // points doubles (podium éclair)
   return { pts, okSet, halfSet, extra };
+}
+/* classement pour le podium : score décroissant, puis prénom, puis identifiant (même ordre partout) */
+export function podiumTop(list, n = 3) {
+  return list.filter(p => p && p.name).slice().sort((a, b) => (b.score || 0) - (a.score || 0) || String(a.name).localeCompare(String(b.name)) || (a.id < b.id ? -1 : 1)).slice(0, n);
 }
 
 /* ---------- La fusion à l'aveugle ----------

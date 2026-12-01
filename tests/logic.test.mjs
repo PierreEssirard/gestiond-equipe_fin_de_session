@@ -1,7 +1,7 @@
 // Tests rapides des règles du jeu (aucun navigateur) : node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGameId, answerKey, countAnswered, allAnswered, pruneSent, phoneMode, scoreRound, zoneSpot, lineSpot, crowdSpot, finalSpots, winner } from '../logic.js';
+import { newGameId, answerKey, countAnswered, allAnswered, pruneSent, phoneMode, scoreRound, zoneSpot, lineSpot, crowdSpot, finalSpots, winner, podiumTop } from '../logic.js';
 import { GAME, LINES, PROFS } from '../config.js';
 
 const P = { a: { name: 'Ana', team: 0 }, b: { name: 'Ben', team: 1 }, ghost: { score: 3 } };
@@ -134,9 +134,18 @@ test('situations : les quatre du diapo, dans l’ordre, avec leurs réponses de 
   assert.deepEqual(sits.map(q => q.who), ['Arthur', 'Pierre E.', 'Pierre-Louis', 'Malcom']);
   for (const q of sits) { assert.equal(q.opts.length, 3, 'A, B ou C'); assert.equal(q.t, 45, 'vote de 45 s'); assert.ok(['corners', 'race'].includes(q.type)); }
 });
-test('activités : les cinq jeux, deux questions au plus chacun', () => {
-  assert.deepEqual(GAME.acts.map(a => a.type), ['corners', 'line', 'standsit', 'race', 'match']);
+test('activités : les cinq jeux, deux questions au plus chacun, le podium éclair à la fin', () => {
+  assert.deepEqual(GAME.acts.map(a => a.type), ['corners', 'line', 'standsit', 'race', 'corners']);
+  const last = GAME.acts[GAME.acts.length - 1];
+  assert.ok(last.podium && last.qs.every(q => q.mult === 2 && q.opts.length === 4), 'podium éclair : points doubles, quatre coins');
+  for (const k of ['start', 'third', 'second', 'first', 'cheer']) assert.ok(LINES.podium[k].length, 'réplique du podium : ' + k);
   for (const a of GAME.acts) assert.ok(a.qs.length >= 1 && a.qs.length <= 2, `${a.name} : ${a.qs.length} questions`);
+});
+test('podium éclair : points doubles et classement stable', () => {
+  const r = scoreRound('corners', { ok: 0, mult: 2 }, [{ pid: 'a', v: 0 }, { pid: 'b', v: 1 }], team);
+  assert.ok(r.pts.a >= 200 && r.pts.a <= 300); assert.equal(r.pts.b, undefined);
+  const top = podiumTop([{ id: 'x', name: 'Zoé', score: 300 }, { id: 'y', name: 'Alice', score: 300 }, { id: 'z', name: 'Bruno', score: 500 }, { id: 'w', name: 'Léa', score: 10 }, { id: 'v', score: 999 }]);
+  assert.deepEqual(top.map(p => p.id), ['z', 'y', 'x'], 'score, puis prénom ; sans prénom, pas sur le podium');
 });
 test('points : réponse défendable = 40 points, sans bonus ; réponse de référence = 100 et plus', () => {
   const q = { ok: 1, half: [2] }, r = scoreRound('corners', q, [{ pid: 'a', v: 1 }, { pid: 'b', v: 2 }, { pid: 'c', v: 0 }], team);
@@ -292,7 +301,7 @@ test('répliques : expressions de Philippe garanties à chaque partie, réserves
   }
   assert.ok(LINES.waiting.length >= GAME.acts.reduce((n, a) => n + a.qs.length, 0) - 2);
   const texts = [], walk = x => { if (Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'string') texts.push(x[0] + '|' + x[1]); else if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
-  walk(LINES); GAME.acts.forEach(a => a.qs.forEach(q => walk(q.talk || [])));
+  walk(LINES); GAME.acts.forEach(a => { walk(a.intro || []); a.qs.forEach(q => walk(q.talk || [])); });
   assert.equal(new Set(texts).size, texts.length, 'aucune réplique écrite deux fois');
 });
 test('prononciation : « CréH » se dit « cré » puis H, le cri n’est pas épelé', () => {

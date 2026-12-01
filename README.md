@@ -129,7 +129,7 @@ sans rien générer ; `--force` régénère tout (changement de voix).
 
 Les navigateurs bloquent le son tant qu'on n'a pas cliqué sur la page : cliquez une fois sur l'écran d'accueil (ou appuyez sur F pour le plein écran) avant que la classe arrive.
 
-## 5. Déroulement (environ 18 minutes, connexion comprise)
+## 5. Déroulement (environ 17 minutes, connexion comprise)
 
 Cinq activités, deux questions au plus chacune, toutes tirées du diapo de l'équipe Charlie. Les quatre situations de
 l'activité du diapo (écrans A2 à A5 : mêmes choix A, B ou C, mêmes réponses de référence) sont jouées dans les coins
@@ -142,7 +142,7 @@ de secours équivalent.
 | 2 | La ligne humaine | Score d'Hofstede de l'Allemagne en contrôle de l'incertitude (65, diapo 5) · Note de franchise de l'équipe Charlie à mi-session (56, diapo 19) | Curseur 0-100, l'avatar se place sur la ligne |
 | 3 | Vrai ou faux | Les dimensions d'Hofstede décrivent chaque personne (faux, diapo 5) · Modèle ethnocentrique : le siège diffuse ses méthodes (vrai, diapo 11) | Vrai = l'avatar se lève, faux = il reste assis |
 | 4 | La course au tableau | Situation 3 · Le partenaire souhaite construire la relation (Pierre-Louis, réf. A) · Situation 4 · Un message ambigu à distance (Malcom, réf. B) | Scène jouée par deux personnages, puis choix A, B ou C : l'avatar va dans la zone choisie, la première bonne réponse de chaque équipe court au tableau |
-| 5 | La fusion à l'aveugle | Écarts de méthode Daimler-Chrysler (diapo 16) | Tout le monde se lève. Consigne secrète sur le téléphone, on cherche dans l'autre équipe la personne qui joue l'opposé. 60 secondes, alarme, « Tout le monde s'assoit ! », bilan en % |
+| 5 | Le podium éclair | Méthode attribuée à Chrysler (diapo 16) · « Coopérer » selon Thomas–Kilmann (diapo 18) | Deux questions de 15 s à points doubles dans les quatre coins, puis les trois meilleurs joueurs montent sur le podium : roulement de tambour, annonce des places, confettis et fanfare. La fusion à l'aveugle reste dans `config.js` (`MATCH_ACT`), désactivée |
 
 Pour chaque situation, le narrateur lit la situation et la question (après la scène, pour la course), puis les profs
 commentent pendant le vote. Au résultat, l'écran montre la réponse de référence, une ligne d'explication sous chaque
@@ -150,7 +150,7 @@ choix et le pourcentage de la classe : la personne qui présente enchaîne avec 
 
 **Points** : bonne réponse ou réponse de référence 100 + bonus de vitesse jusqu'à 50 · réponse défendable (par exemple
 « utile, mais trop tard ») 40 · ligne humaine : jusqu'à 150 selon l'écart · course : +50 au premier juste de chaque
-équipe · fusion à l'aveugle : 100 par binôme, + jusqu'à 50 pour les premiers binômes.
+équipe · podium éclair : points doubles.
 Le score d'équipe est la **moyenne** par joueur, pour que des équipes de tailles différentes restent comparables.
 
 ## 6. Modifier le contenu

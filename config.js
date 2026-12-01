@@ -22,6 +22,29 @@ export const FIREBASE = {
 };
 */
 
+/* La fusion à l'aveugle (désactivée) : pour la remettre, ajoutez MATCH_ACT à la fin de GAME.acts. */
+export const MATCH_ACT =
+    /* Fusion à l'aveugle : tout le monde se lève. Chaque téléphone donne une consigne secrète (play : à jouer en discutant,
+       find : qui chercher). Le binôme est quelqu'un de l'autre équipe qui a la même consigne, donc le comportement opposé.
+       Indice 0 = Stuttgart (Daimler), 1 = Detroit (Chrysler). Les écarts viennent du cas (diapo 16). */
+    { type: 'match', name: 'La fusion à l’aveugle', bloc: 'Cas Daimler-Chrysler · 1998',
+      rule: 'Tout le monde se lève ! Votre téléphone vous donne une consigne secrète : jouez-la en discutant, sans la dire. Trouvez quelqu’un de l’autre équipe qui joue l’opposé, puis entrez son prénom. Vous avez 60 secondes.',
+      qs: [
+        { q: 'Levez-vous et trouvez votre miroir culturel dans l’autre équipe !', t: 60,
+          cards: [
+            { dim: 'Standardisation ou flexibilité', score: 'Daimler : une norme commune · Chrysler : l’adaptation', short: ['une seule norme', 'du cas par cas'],
+              play: ['Vous voulez une seule norme pour tout : « Même pièce, même procédure, partout. »', 'Vous adaptez tout au cas par cas : « Chaque modèle est différent, on s’ajuste ! »'],
+              find: ['quelqu’un de Detroit qui adapte tout au cas par cas', 'quelqu’un de Stuttgart qui veut une seule norme pour tout'] },
+            { dim: 'Qualité technique ou réponse rapide', score: 'Daimler : la qualité technique · Chrysler : la rapidité', short: ['valider d’abord', 'lancer vite'],
+              play: ['Vous ne lancez rien sans essais complets : « On valide d’abord, on lance ensuite. »', 'Vous voulez sortir vite : « On lance maintenant, on corrigera en route ! »'],
+              find: ['quelqu’un de Detroit qui veut lancer tout de suite', 'quelqu’un de Stuttgart qui veut tout valider avant'] },
+            { dim: 'Intégration ou sous-traitance', score: 'Daimler : tout en interne · Chrysler : des fournisseurs', short: ['tout en interne', 'tout sous-traiter'],
+              play: ['Vous voulez tout faire en interne : « Nos ingénieurs, nos usines, notre savoir-faire. »', 'Vous confiez tout à des fournisseurs : « Un partenaire le fera plus vite et moins cher ! »'],
+              find: ['quelqu’un de Detroit qui veut tout sous-traiter', 'quelqu’un de Stuttgart qui veut tout faire en interne'] }
+          ],
+          why: 'Trois vrais écarts de méthode entre Daimler et Chrysler. Annoncer une « fusion entre égaux » ne suffit pas : il faut clarifier qui décide, tester des critères communs sur un projet pilote et prendre le temps de comprendre les méthodes de l’autre.' }
+      ] };
+
 export const GAME = {
   title: 'Choc des cultures',
   subtitle: 'Équipe Charlie · GIN761 · Management interculturel (O. Meier)',
@@ -114,25 +137,18 @@ export const GAME = {
           why: '« Ça devrait aller » peut être une estimation. On confirme : quel livrable, à quelle heure et dans quel fuseau, quel blocage possible ? Si le doute persiste, un court appel, puis la décision écrite. Repères : Meier, ch. 8 ; séances 7 et 12.',
           talk: [['P', 'Ça devrait aller pour demain.'], ['M', 'Ha ! Philippe, ça veut dire oui, ou ça veut dire peut-être ?'], ['P', 'Ça devrait aller.']] }
       ] },
-    /* Fusion à l'aveugle : tout le monde se lève. Chaque téléphone donne une consigne secrète (play : à jouer en discutant,
-       find : qui chercher). Le binôme est quelqu'un de l'autre équipe qui a la même consigne, donc le comportement opposé.
-       Indice 0 = Stuttgart (Daimler), 1 = Detroit (Chrysler). Les écarts viennent du cas (diapo 16). */
-    { type: 'match', name: 'La fusion à l’aveugle', bloc: 'Cas Daimler-Chrysler · 1998',
-      rule: 'Tout le monde se lève ! Votre téléphone vous donne une consigne secrète : jouez-la en discutant, sans la dire. Trouvez quelqu’un de l’autre équipe qui joue l’opposé, puis entrez son prénom. Vous avez 60 secondes.',
+    /* Le podium éclair : deux questions de récapitulation à points doubles (mult), dans les quatre coins,
+       puis les trois meilleurs joueurs montent sur le podium (podium: true), confettis et annonce des profs. */
+    { type: 'corners', name: 'Le podium éclair', bloc: 'Récapitulatif · points doubles', podium: true,
+      rule: 'Deux dernières questions, 15 secondes chacune, points doubles ! Votre avatar va dans le coin A, B, C ou D. Ensuite, les trois meilleurs joueurs montent sur le podium.',
+      intro: [['P', 'Tabarouette, c’est la finale ! Points doubles !'], ['M', 'Tout se joue maintenant. Répondez vite, mais lisez bien.']],
       qs: [
-        { q: 'Levez-vous et trouvez votre miroir culturel dans l’autre équipe !', t: 60,
-          cards: [
-            { dim: 'Standardisation ou flexibilité', score: 'Daimler : une norme commune · Chrysler : l’adaptation', short: ['une seule norme', 'du cas par cas'],
-              play: ['Vous voulez une seule norme pour tout : « Même pièce, même procédure, partout. »', 'Vous adaptez tout au cas par cas : « Chaque modèle est différent, on s’ajuste ! »'],
-              find: ['quelqu’un de Detroit qui adapte tout au cas par cas', 'quelqu’un de Stuttgart qui veut une seule norme pour tout'] },
-            { dim: 'Qualité technique ou réponse rapide', score: 'Daimler : la qualité technique · Chrysler : la rapidité', short: ['valider d’abord', 'lancer vite'],
-              play: ['Vous ne lancez rien sans essais complets : « On valide d’abord, on lance ensuite. »', 'Vous voulez sortir vite : « On lance maintenant, on corrigera en route ! »'],
-              find: ['quelqu’un de Detroit qui veut lancer tout de suite', 'quelqu’un de Stuttgart qui veut tout valider avant'] },
-            { dim: 'Intégration ou sous-traitance', score: 'Daimler : tout en interne · Chrysler : des fournisseurs', short: ['tout en interne', 'tout sous-traiter'],
-              play: ['Vous voulez tout faire en interne : « Nos ingénieurs, nos usines, notre savoir-faire. »', 'Vous confiez tout à des fournisseurs : « Un partenaire le fera plus vite et moins cher ! »'],
-              find: ['quelqu’un de Detroit qui veut tout sous-traiter', 'quelqu’un de Stuttgart qui veut tout faire en interne'] }
-          ],
-          why: 'Trois vrais écarts de méthode entre Daimler et Chrysler. Annoncer une « fusion entre égaux » ne suffit pas : il faut clarifier qui décide, tester des critères communs sur un projet pilote et prendre le temps de comprendre les méthodes de l’autre.' }
+        { q: 'Dans le cas raconté par Meier, quelle méthode est attribuée à Chrysler ?',
+          opts: ['La standardisation', 'La flexibilité et les réponses rapides', 'La qualité technique avant tout', 'La planification à long terme'], ok: 1, t: 15, mult: 2,
+          why: 'Daimler : standardisation, planification et qualité technique. Chrysler : flexibilité, réponses rapides et sous-traitance (diapo 16).' },
+        { q: 'Deux sites se disputent un équipement. Pour Thomas–Kilmann, coopérer, c’est…',
+          opts: ['Céder à l’autre site', 'Couper la poire en deux', 'Refaire le calendrier à partir des besoins des deux sites', 'Attendre que ça se calme'], ok: 2, t: 15, mult: 2,
+          why: 'Coopérer, c’est chercher une solution qui répond aux besoins des deux. Couper la poire en deux, c’est le compromis ; céder, accommoder ; attendre, éviter (diapo 18).' }
       ] }
   ],
   /* écran final (diapo 22) */
@@ -240,7 +256,8 @@ export const LINES = {
     [['M', 'Bravo. Vous avez nommé la différence au lieu de l’ignorer : c’est toute la clé.'], ['P', 'Je prends des notes. Pour mon propre cours.']],
     [['P', 'Regardez-moi cette synergie ! Daimler et Chrysler auraient payé cher pour ça.'], ['M', 'Ha ! Trente-six milliards, pour être exacte.']],
     [['M', 'Belle réponse d’équipe : diverse, mais alignée.'], ['P', 'Je n’aurais pas dit mieux. Alors je ne dis rien.'], ['M', 'Ha ha ! Une première.']],
-    [['P', 'Si ça continue, je vais devoir vous mettre une bonne note.'], ['M', 'Ha ha ! Heureusement, ce n’est pas lui qui corrige.']]
+    [['P', 'Si ça continue, je vais devoir vous mettre une bonne note.'], ['M', 'Ha ha ! Heureusement, ce n’est pas lui qui corrige.']],
+    [['M', 'Superbe. Vous avez vérifié avant de décider : exactement ce que recommande Meier.'], ['P', 'Moi, je n’ai rien vérifié. Mais j’ai eu de la chance.']]
   ],
   mid: [
     [['M', 'La moitié de la classe a compris. L’autre moitié, on en reparle en révision.'], ['P', 'L’autre moitié regardait son téléphone pour autre chose que le jeu, à mon avis.']],
@@ -251,7 +268,8 @@ export const LINES = {
     [['M', 'Résultat partagé. C’est souvent là qu’une équipe apprend le plus.'], ['P', 'Traduction : vous allez réviser.']],
     [['P', 'On dirait le conseil d’administration de 1998 : personne n’est d’accord.'], ['M', 'Ha ha ! Et on connaît la suite.']],
     [['P', 'Moitié Stuttgart, moitié Detroit. Au moins, c’est équitable.'], ['M', 'Ha ! Équitable, oui. Efficace, pas encore.']],
-    [['M', 'Quand une équipe se divise, prenez le temps de comprendre pourquoi.'], ['P', 'Ou tirez à pile ou face. Non, oubliez ce que je viens de dire.'], ['M', 'Ha ha !']]
+    [['M', 'Quand une équipe se divise, prenez le temps de comprendre pourquoi.'], ['P', 'Ou tirez à pile ou face. Non, oubliez ce que je viens de dire.'], ['M', 'Ha ha !']],
+    [['P', 'Moitié juste, moitié créatif. On appelle ça une équipe multiculturelle.'], ['M', 'Ha ha ! Et c’est justement le moment de faire circuler les points de vue.']]
   ],
   bad: [
     [['P', 'Bon. On ne va pas se mentir, ce n’était pas votre meilleure.'], ['M', 'Ce n’est pas un échec, c’est un apprentissage. On relira ce chapitre ensemble.']],
@@ -262,7 +280,8 @@ export const LINES = {
     [['M', 'Ce n’est pas grave : c’est justement pour ça qu’on fait l’exercice.'], ['P', 'Voilà. Et c’est aussi pour ça que l’examen existe.']],
     [['P', 'Celle-là, même Hofstede l’aurait ratée. Enfin… peut-être pas.'], ['M', 'Ha ! Non, lui l’aurait réussie.']],
     [['P', 'Je constate que l’ethnocentrisme se porte bien dans cette salle.'], ['M', 'Ha ha ! C’est normal : c’est pour ça qu’on l’étudie.']],
-    [['M', 'Pas de panique. Un conflit bien géré commence par reconnaître l’erreur.'], ['P', 'Je reconnais. Ce n’était pas fameux.']]
+    [['M', 'Pas de panique. Un conflit bien géré commence par reconnaître l’erreur.'], ['P', 'Je reconnais. Ce n’était pas fameux.']],
+    [['M', 'Pas grave : on essaie deux semaines, puis on ajuste. Comme dans notre présentation.'], ['P', 'Deux semaines ? Moi, je ne me souviens déjà plus de la question.']]
   ],
   none: [
     [['P', 'Allô ? Il y a quelqu’un ? Réveillez-vous !'], ['M', 'Ha ! Le Wi-Fi a peut-être plus de retard que vous.']],
@@ -275,6 +294,14 @@ export const LINES = {
   matchGreat: [['P', 'Tabarouette ! Vous avez fusionné mieux que Daimler et Chrysler en neuf ans.'], ['M', 'Ha ha ! Parce que vous avez écouté l’autre avant de le juger. C’est toute la leçon.']],
   matchMid: [['P', 'Tabarouette, la moitié de la fusion est faite. C’est déjà plus que Daimler-Chrysler.'], ['M', 'Ha ! Décoder la culture de l’autre, ça s’apprend. Et ça prend plus que soixante secondes.']],
   matchBad: [['P', 'Tabarouette… On dirait la première réunion entre Stuttgart et Detroit.'], ['M', 'Ha ha ! Exactement : sans décoder la culture de l’autre, la fusion échoue.']],
+  /* podium de fin de partie : annonce, roulement de tambour, troisième, deuxième, première place, félicitations */
+  podium: {
+    start: [['N', 'Et maintenant, le podium !'], ['P', 'Roulement de tambour…']],
+    third: [['N', 'En troisième place…']],
+    second: [['N', 'En deuxième place…']],
+    first: [['N', 'Et la première place revient à…']],
+    cheer: [['P', 'Tabarouette, quelle finale ! Bravo, bravo, bravo !'], ['M', 'Ha ha ! Bravo à nos trois champions, et merci à tous d’avoir joué.']]
+  },
   /* bouton « Babillage » du projecteur : Philippe interrompt la classe (ou la personne qui parle) */
   babil: [['P', 'Babillage !']],
   final: [['M', 'Bravo à tous. Une belle démonstration de ce que la diversité apporte quand elle est bien gérée.'], ['P', 'Sont vilains étudiants… mais ce sont mes vilains étudiants préférés.'], ['M', 'Ha ha ! Il ne le dira qu’une fois. Merci à l’équipe Charlie !']]

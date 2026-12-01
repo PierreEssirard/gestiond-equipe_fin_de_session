@@ -18,6 +18,9 @@ export const SEATS = [];
 ROWS.forEach(r => TABLES.forEach(c => [-0.9, 0, 0.9].forEach(o => SEATS.push({ x: c + o, z: r + 0.62 }))));
 export const ZONES = [{ x: -6.5, z: -4.7 }, { x: 6.5, z: -4.7 }, { x: -6.5, z: 5.3 }, { x: 6.5, z: 5.3 }];
 export const LINE_Z = 5.55;
+/* podium de fin de partie : 1re place au centre, 2e à gauche, 3e à droite (vus depuis la classe) */
+export const PODIUM_Z = -4.3, PODIUM_W = 1.0, PODIUM_D = .8;
+export const PODIUM = [{ x: 0, h: .62 }, { x: -1.05, h: .42 }, { x: 1.05, h: .26 }];
 export const lineX = v => 5 - v / 10;
 export const DOOR = { x: 7.4, z: -1.8 };
 const AIS = [-6.95, -2.3, 2.3, 6.95], COR = ROWS.map(r => r + 1.18);
@@ -520,7 +523,8 @@ export function createClassroom(canvas, opts = {}) {
     let hop = 0;
     if (a.jumpUntil > T) { const ph = T - a.jumpT0, n = Math.min(1, (a.jumpUntil - T) / .3, ph / .06); hop = Math.abs(Math.sin(ph * Math.PI / .52)) * .26 * n; }
     a.hopY = hop;
-    a.root.position.set(a.x, -0.46 * a.sit + hop, a.z); a.root.rotation.y = a.yaw;
+    a.lift = lerp(a.lift || 0, podiumLift(a.x, a.z), Math.min(1, dt * 6));   // monte sur sa marche du podium
+    a.root.position.set(a.x, -0.46 * a.sit + hop + a.lift, a.z); a.root.rotation.y = a.yaw;
     if (a.label) a.label.position.y = a.arrow ? 2.55 : 1.98;
     if (a.ring) { const k = 1 + Math.sin(T * 4) * .08; a.ring.scale.set(k, k, 1); a.arrow.position.y = 2.25 - .46 * a.sit + Math.sin(T * 3) * .06; a.arrow.rotation.y = T * 1.5; if (a.label) a.label.position.y = 2.55 - .46 * a.sit; }
     if (a.disc) a.disc.position.y = .015 + .46 * a.sit;
@@ -571,7 +575,8 @@ export function createClassroom(canvas, opts = {}) {
     profs: [[-.3, 1.7, -2.3], [-1.1, 1.42, -5.6]],
     scene: [[7.5, 1.62, -3.0], [3.7, 1.25, -4.4]],
     line: [[0, 3.1, -.4], [0, 0, 5.8]],
-    final: [[0, 2.4, 3.8], [0, 1.0, -4.2]]
+    final: [[0, 2.4, 3.8], [0, 1.0, -4.2]],
+    podium: [[0, 2.6, .6], [0, .6, -4.3]]
   };
   let camKey = 'lobby';
   const camPos = new THREE.Vector3(...CAMS.lobby[0]), camLook = new THREE.Vector3(...CAMS.lobby[1]);
@@ -678,7 +683,7 @@ export function createClassroom(canvas, opts = {}) {
     adapt(); if (resPending) doRes();
     renderer.info.reset(); T += dt;
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    people.forEach(a => animate(a, dt));
+    people.forEach(a => animate(a, dt)); stepConfetti(dt);
     if (camKey === 'follow') {
       const a = people.get(fol.id);
       if (a && fol.mode === 'face') {        // gros plan de face, assez large pour voir les bras levés
@@ -739,6 +744,36 @@ export function createClassroom(canvas, opts = {}) {
     else if (fps > 57 && lvl > 0) { capped = false; setLevel(lvl - 1); }
   }
   /* n : nombre de choix (trois zones A, B, C pour les situations) */
+  /* ---------- podium (fin de partie) : trois marches devant le tableau, confettis ---------- */
+  const podium = new THREE.Group(); podium.visible = false; scene.add(podium);
+  PODIUM.forEach((P, i) => {
+    const col = ['#e8b730', '#c9d1d6', '#c8834a'][i];
+    const face = tex(256, 256, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.72)'; g.font = '800 150px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(i + 1), w / 2, h / 2 + 8); });
+    const side = mat(col, .45, .25), front = new THREE.MeshStandardMaterial({ map: face, roughness: .45, metalness: .2 });
+    const m = new THREE.Mesh(B(PODIUM_W, P.h, PODIUM_D), [side, side, side, side, front, side]);
+    m.position.set(P.x, P.h / 2, PODIUM_Z); m.castShadow = true; m.receiveShadow = true; podium.add(m);
+  });
+  function setPodium(show) { podium.visible = !!show; }
+  /* hauteur du podium sous un personnage (0 hors des marches) */
+  const podiumLift = (x, z) => { if (!podium.visible || Math.abs(z - PODIUM_Z) > PODIUM_D / 2) return 0; const P = PODIUM.find(p => Math.abs(x - p.x) < PODIUM_W / 2); return P ? P.h : 0; };
+  const CONF_N = 360, confGeo = new THREE.PlaneGeometry(.06, .1), confMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: false });
+  const confetti = new THREE.InstancedMesh(confGeo, confMat, CONF_N); confetti.visible = false; confetti.frustumCulled = false; scene.add(confetti);
+  const confP = [], confQ = new THREE.Object3D(), confC = new THREE.Color();
+  for (let i = 0; i < CONF_N; i++) { confP.push({}); confetti.setColorAt(i, confC.set(['#e8b730', '#2fb3a1', '#e06a9a', '#3d74d6', '#d8453a', '#ffffff'][i % 6])); }
+  let confT = -1;
+  function burst() {
+    confT = 0; confetti.visible = true;
+    confP.forEach(c => { c.x = (Math.random() - .5) * 4.4; c.y = 2.6 + Math.random() * 1.6; c.z = PODIUM_Z + (Math.random() - .5) * 2.4; c.vy = -(.5 + Math.random() * .7); c.vx = (Math.random() - .5) * .5; c.r = Math.random() * 6; c.vr = (Math.random() - .5) * 9; });
+  }
+  function stepConfetti(dt) {
+    if (confT < 0) return;
+    confT += dt; if (confT > 7) { confT = -1; confetti.visible = false; return; }
+    confP.forEach((c, i) => {
+      c.y = Math.max(.02, c.y + c.vy * dt); c.x += (c.vx + Math.sin(T * 2 + i) * .25) * dt; c.r += c.vr * dt;
+      confQ.position.set(c.x, c.y, c.z); confQ.rotation.set(c.r, c.r * .7, c.r * .3); confQ.updateMatrix(); confetti.setMatrixAt(i, confQ.matrix);
+    });
+    confetti.instanceMatrix.needsUpdate = true;
+  }
   function setZones(show, hi = -1, n = zoneMeshes.length) { zoneMeshes.forEach((m, i) => { m.visible = !!show && i < n; m.userData.hi = i === hi; m.material.opacity = hi < 0 || i === hi ? 1 : .3; }); }
   function setLine(show) { lineMesh.visible = show; }
   function setFlag(v) {
@@ -756,5 +791,5 @@ export function createClassroom(canvas, opts = {}) {
   const setScale = x => { rs = x; lastL = last = null; cappedL = capped = false; fpsN = 0; fpsT0 = performance.now(); applyRes(); };
   const stats = () => ({ fps: Math.round(fps), scale: rs, ao: !!(gtao && gtao.enabled), bloom: !!(bloom && bloom.enabled), dof: !!(dof && dof.enabled), calls: renderer.info.render.calls, tris: renderer.info.render.triangles,
     shadows: renderer.shadowMap.enabled, post: !!(composer && hq), pr: renderer.getPixelRatio(), lite: LITE, lost, restored, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures, sunBaked: roomSunBaked });
-  return { get room() { return roomOn; }, get cams() { return Object.keys(CAMS); }, get progress() { return loadN ? Math.min(1, loadDone / loadN) : 0; }, settled, jump, setLevel: n => { setLevel(n); auto = false; }, get view() { return { key: camKey, follow: { ...fol } }; }, setScale, stats, ready, setQuality, scene, camera, renderer, addPerson, removePerson, moveTo, sitAt, react, talk, place, setVisible, cam, follow, advance, drive, tick, resize, screenPos, setZones, setLine, setFlag, setScreen, people, get T() { return T; } };
+  return { get room() { return roomOn; }, get cams() { return Object.keys(CAMS); }, get progress() { return loadN ? Math.min(1, loadDone / loadN) : 0; }, settled, jump, setLevel: n => { setLevel(n); auto = false; }, get view() { return { key: camKey, follow: { ...fol } }; }, setScale, stats, ready, setQuality, scene, camera, renderer, addPerson, removePerson, moveTo, sitAt, react, talk, place, setVisible, cam, follow, advance, drive, tick, resize, screenPos, setZones, setLine, setFlag, setScreen, setPodium, burst, people, get T() { return T; } };
 }

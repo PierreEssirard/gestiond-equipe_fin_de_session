@@ -1,7 +1,7 @@
 // Partie complète jouée depuis deux téléphones, en touchant les vrais boutons, pour chaque activité de config.js
 // (les coins et la course avec les quatre situations du diapo, la ligne, vrai ou faux, la fusion à l'aveugle) : réponses reçues,
 // révélation (réponse de référence, réponse défendable), points identiques sur le téléphone et le projecteur,
-// résultat final cohérent.
+// podium éclair (points doubles, montée sur le podium), résultat final cohérent.
 // Fusion à l'aveugle : chaque téléphone affiche la consigne secrète de son équipe, Alice tape « Br » et touche Bruno,
 // le binôme est validé des deux côtés, puis alarme, « Tout le monde s'assoit ! » et bilan automatique.
 // Vérifie aussi les répliques des profs sur toute la partie : YOUHOU (gros plan, saut, rire de Mélanie)
@@ -104,6 +104,23 @@ try {
   for (let i = 0; i < 80; i++) {
     const s = await hs(host);
     if (s.k === 'final') break;
+    if (s.k === 'podium') {
+      await check('podium éclair : annonce, deuxième puis première place, montée sur les marches, confettis', async () => {
+        await wait(host, () => __host.S.podiumDone, null, 90000);
+        const r = await host.evaluate(() => { const top = __host.S.podium, P = __host.players(), a = __host.R.people.get(top[0].id);
+          return { ids: top.map(p => p.id), scores: top.map(p => P[p.id].score), lift: a.lift, shown: __host.S.podiumShown, said: __host.said().map(x => x.t) }; });
+        if (r.ids[0] !== 'pA' || r.ids[1] !== 'pB') throw new Error('classement : ' + JSON.stringify(r.ids) + ' ' + JSON.stringify(r.scores));
+        if (r.shown !== 2) throw new Error('places annoncées : ' + r.shown);
+        if (!(r.lift > .3)) throw new Error('le premier n’est pas monté sur sa marche : ' + r.lift);
+        for (const t of ['Et maintenant, le podium !', 'En deuxième place…', 'Et la première place revient à…']) if (!r.said.includes(t)) throw new Error('réplique manquante : ' + t);
+        if (r.said.includes('En troisième place…')) throw new Error('troisième place annoncée avec deux joueurs');
+      });
+      await check('podium éclair : chaque téléphone affiche sa place', async () => {
+        await wait(A, () => /1re place/.test(document.body.innerText), null, 20000);
+        await wait(B, () => /2e place/.test(document.body.innerText), null, 20000);
+      });
+      await spoke(host); await host.evaluate(() => __host.next()); await host.waitForTimeout(250); continue;
+    }
     if (s.k !== 'q') { await spoke(host); await host.evaluate(() => __host.next()); await host.waitForTimeout(250); continue; }
     if (s.phase === 'scene') {
       if (!babil) {
@@ -174,7 +191,7 @@ try {
     });
     first = false;
   }
-  await check('chaque activité de config.js a été jouée (coins, ligne, vrai ou faux, course, fusion à l’aveugle)', async () => {
+  await check('chaque activité de config.js a été jouée (coins, ligne, vrai ou faux, course, podium éclair)', async () => {
     const miss = [...new Set(GAME.acts.map(a => a.type))].filter(t => !seen[t]);
     if (miss.length) throw new Error('jamais joué : ' + miss.join(', '));
   });
