@@ -1,7 +1,7 @@
 // Tests rapides des règles du jeu (aucun navigateur) : node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newGameId, answerKey, countAnswered, allAnswered, pruneSent, phoneMode, scoreRound, zoneSpot, lineSpot, crowdSpot, finalSpots, winner, podiumTop } from '../logic.js';
+import { newGameId, answerKey, countAnswered, allAnswered, pruneSent, phoneMode, scoreRound, zoneSpot, lineSpot, crowdSpot, finalSpots, winner, podiumTop, makeJitter } from '../logic.js';
 import { GAME, LINES, PROFS } from '../config.js';
 
 const P = { a: { name: 'Ana', team: 0 }, b: { name: 'Ben', team: 1 }, ghost: { score: 3 } };
@@ -140,6 +140,12 @@ test('activités : les cinq jeux, deux questions au plus chacun, le podium écla
   assert.ok(last.podium && last.qs.every(q => q.mult === 2 && q.opts.length === 4), 'podium éclair : points doubles, quatre coins');
   for (const k of ['start', 'third', 'second', 'first', 'cheer']) assert.ok(LINES.podium[k].length, 'réplique du podium : ' + k);
   for (const a of GAME.acts) assert.ok(a.qs.length >= 1 && a.qs.length <= 2, `${a.name} : ${a.qs.length} questions`);
+});
+test('téléphone : retard d’affichage adapté au réseau (300 ms au calme, plus si le wifi est irrégulier, 750 ms au plus)', () => {
+  const j = makeJitter(200); assert.equal(j.target(), 300);
+  for (let i = 0; i < 30; i++) j.add(i % 3 ? 10 : 30); assert.equal(j.target(), 300, 'réseau régulier');
+  for (let i = 0; i < 60; i++) j.add(i % 4 ? 40 : 350); assert.ok(j.target() >= 600 && j.target() <= 620, 'à-coups de 350 ms absorbés : ' + j.target());
+  for (let i = 0; i < 60; i++) j.add(5000); assert.equal(j.target(), 750, 'jamais plus de 750 ms');
 });
 test('podium éclair : points doubles et classement stable', () => {
   const r = scoreRound('corners', { ok: 0, mult: 2 }, [{ pid: 'a', v: 0 }, { pid: 'b', v: 1 }], team);

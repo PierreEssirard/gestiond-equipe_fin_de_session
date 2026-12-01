@@ -1,6 +1,6 @@
 /* Couche réseau : Firebase Realtime Database si configuré, sinon mode local
    (même navigateur, plusieurs onglets) pour répéter avec des joueurs fictifs. */
-import { FIREBASE } from './config.js?v=27';
+import { FIREBASE } from './config.js?v=28';
 
 export async function connect(room) {
   if (FIREBASE) {

@@ -457,7 +457,7 @@ export function createClassroom(canvas, opts = {}) {
   function addPerson(id, look, o = {}) {
     if (people.has(id)) return people.get(id);
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body); scene.add(root);
-    const a = { slot: people.size % 3, fast: !!(o.fast || o.me), id, look, root, body, x: o.x ?? 0, z: o.z ?? 0, yaw: o.yaw ?? 0, tyaw: o.yaw ?? 0, path: [], spd: o.spd || (1.25 + Math.random() * .2), sit: 0, sitting: false, walking: false, react: null, talk: 0, after: 'stand', faceYaw: null, bones: null, mixer: null, actions: null, cur: null };
+    const a = { slot: people.size % 3, gs: Math.random() * 6.28, fast: !!(o.fast || o.me), id, look, root, body, x: o.x ?? 0, z: o.z ?? 0, yaw: o.yaw ?? 0, tyaw: o.yaw ?? 0, path: [], spd: o.spd || (1.25 + Math.random() * .2), sit: 0, sitting: false, walking: false, react: null, talk: 0, after: 'stand', faceYaw: null, bones: null, mixer: null, actions: null, cur: null };
     if (o.label) { a.label = labelSprite(o.label, o.color || '#fff'); a.label.visible = !labelsOff; root.add(a.label); }
     if (o.me) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .5, 48), new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide }));
@@ -510,6 +510,7 @@ export function createClassroom(canvas, opts = {}) {
     a.root.visible = !s.hidden;
     if (s.v > .3) a.spd = Math.min(2.2, s.v);
   }
+  let speaker = null;                   // personnage qui parle (les autres le regardent)
   function animate(a, dt) {
     if (a.puppet) { }
     else if (a.delay > 0) a.delay -= dt;
@@ -541,10 +542,20 @@ export function createClassroom(canvas, opts = {}) {
       sph.center.set(a.x, .9, a.z);
       if (!frustum.intersectsSphere(sph) && a.acc < 1) return;          // hors champ : pose mise à jour au plus 1 fois par seconde
       const d2 = (a.x - camera.position.x) ** 2 + (a.z - camera.position.z) ** 2;
-      if (d2 > (LITE ? 16 : 30) && (frameN + a.slot) % (LITE ? 3 : 2)) return;   // de près : chaque image (mouvement fluide en gros plan)
+      if (d2 > (LITE ? 25 : 30) && (frameN + a.slot) % 2) return;   // de près : chaque image (mouvement fluide en gros plan)
     }
-    a.mixer.update(a.acc); a.acc = 0;
+    const udt = a.acc; a.mixer.update(a.acc); a.acc = 0;
     const B = a.bones;
+    /* regard : chacun tourne la tête vers celui qui parle (sinon vers le tableau), avec de petits coups d'œil naturels */
+    if (B.Head) {
+      const tg = speaker && speaker !== a ? speaker : null, tx = tg ? tg.x : 0, tz = tg ? tg.z : -5.8;
+      let want = a.walking || a.jumpUntil > T ? 0 : Math.atan2(tx - a.x, tz - a.z) - a.yaw;
+      want = Math.atan2(Math.sin(want), Math.cos(want));
+      want = Math.max(-.95, Math.min(.95, want)) + (tg ? 0 : Math.sin(T * .23 + a.gs) * .28 + Math.sin(T * .61 + a.gs * 2.3) * .12);
+      a.gaze = lerp(a.gaze || 0, Math.max(-1.05, Math.min(1.05, want)), Math.min(1, udt * (tg ? 4 : 1.6)));
+      if (B.Neck) B.Neck.quaternion.multiply(qx.setFromAxisAngle(AY, a.gaze * .4));
+      B.Head.quaternion.multiply(qx.setFromAxisAngle(AY, a.gaze * (B.Neck ? .6 : 1)));
+    }
     if (a.sit > .01) {
       const k = a.sit;
       ['LeftUpLeg', 'RightUpLeg'].forEach(n => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, 1.45 * k)));
@@ -574,7 +585,7 @@ export function createClassroom(canvas, opts = {}) {
     lobby: [[7.0, 2.8, 6.0], [-1.0, .35, -2.2]],
     profs: [[-.3, 1.7, -2.3], [-1.1, 1.42, -5.6]],
     scene: [[7.5, 1.62, -3.0], [3.7, 1.25, -4.4]],
-    line: [[0, 3.1, -.4], [0, 0, 5.8]],
+    line: [[0, 2.75, -.4], [0, .85, 5.6]],
     final: [[0, 2.4, 3.8], [0, 1.0, -4.2]],
     podium: [[0, 2.6, .6], [0, .6, -4.3]]
   };
@@ -683,6 +694,7 @@ export function createClassroom(canvas, opts = {}) {
     adapt(); if (resPending) doRes();
     renderer.info.reset(); T += dt;
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    speaker = null; for (const a of people.values()) if (a.talk > T && a.root.visible) { speaker = a; break; }
     people.forEach(a => animate(a, dt)); stepConfetti(dt);
     if (camKey === 'follow') {
       const a = people.get(fol.id);
@@ -725,7 +737,7 @@ export function createClassroom(canvas, opts = {}) {
   }
   /* qualité adaptative : baisse la résolution interne puis les effets si l'ordinateur peine,
      et annule toute baisse qui n'apporte pas de gain (écran plafonné à 30 ou 60 Hz, onglet en arrière-plan…) */
-  let fpsT0 = performance.now(), fpsN = 0, fps = 60, auto = true, last = null, capped = false, lastL = null, cappedL = false;
+  let fpsT0 = performance.now(), fpsN = 0, fps = 60, auto = true, last = null, capped = false, lastL = null, cappedL = false, holdL = 0, lowL = 0, highL = 0, upL = 0;
   const levels = [() => { rs = 1; }, () => { rs = .85; }, () => { rs = .7; }, () => { rs = .7; if (gtao) gtao.enabled = false; }, () => { rs = .6; if (gtao) gtao.enabled = false; if (bloom) bloom.enabled = false; }];
   let lvl = 0;
   function setLevel(n) { lvl = n; if (gtao) gtao.enabled = useAO; if (bloom) bloom.enabled = true; levels[n](); applyRes(); }
@@ -733,10 +745,12 @@ export function createClassroom(canvas, opts = {}) {
     fpsN++; const now = performance.now(); if (now - fpsT0 < (LITE ? 1500 : 3000)) return;
     fps = fpsN * 1000 / (now - fpsT0); fpsN = 0; fpsT0 = now;
     if (!auto || !hq || document.hidden) return;
-    if (LITE) {   /* téléphone : seule la résolution interne bouge (aucune recompilation, donc aucun à-coup) */
-      if (lastL) { if (fps / lastL.fps < 1.08) { rs = lastL.rs; applyRes(); cappedL = true; } lastL = null; return; }
-      if (fps < 48 && rs > .6 && !cappedL) { lastL = { fps, rs }; rs = Math.max(.6, Math.round((rs - .1) * 100) / 100); applyRes(); }
-      else if (fps > 58 && rs < 1) { cappedL = false; rs = Math.min(1, Math.round((rs + .05) * 100) / 100); applyRes(); }
+    if (LITE) {   /* téléphone : seule la résolution interne bouge, rarement et sans va-et-vient (chaque changement coûte une image) */
+      if (lastL) { if (fps / lastL.fps < 1.08) { rs = lastL.rs; applyRes(); cappedL = true; } lastL = null; holdL = 4; return; }
+      if (holdL > 0) { holdL--; return; }
+      lowL = fps < 45 ? lowL + 1 : 0; highL = fps > 58.5 ? highL + 1 : 0;
+      if (lowL >= 2 && rs > .6 && !cappedL) { lastL = { fps, rs }; lowL = 0; rs = Math.max(.6, Math.round((rs - .1) * 100) / 100); applyRes(); }
+      else if (highL >= 5 && rs < 1 && upL < 2) { upL++; highL = 0; holdL = 4; rs = Math.min(1, Math.round((rs + .1) * 100) / 100); applyRes(); }
       return;
     }
     if (last) { const gain = fps / last.fps; if (gain < 1.12) { setLevel(last.lvl); capped = true; } last = null; return; }

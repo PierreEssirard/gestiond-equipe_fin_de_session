@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=27';
-import { connect } from './net.js?v=27';
-import { keyFor, spoken, NARR } from './voices.js?v=27';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=27';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=27';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=27';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=28';
+import { connect } from './net.js?v=28';
+import { keyFor, spoken, NARR } from './voices.js?v=28';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=28';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=28';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=28';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -512,7 +512,7 @@ function enterPodium() {
   const alive = () => cur() === st && tok === sayTok;
   const sayW = async lines => { say(lines); await until(() => !saying && !sayQ.length && !babilOn, 15000); };
   (async () => {
-    await sleep(900); if (!alive()) return;
+    await sleep(300); if (!alive()) return;
     drum(); await sayW(LINES.podium.start); if (!alive()) return;
     for (let i = top.length - 1; i >= 0; i--) {                     // troisième, deuxième, puis première place
       const p = top[i], P = PODIUM[i];
@@ -520,7 +520,7 @@ function enterPodium() {
       S.podiumShown++; publish(); render();
       banner(p.name, `${i + 1}${i ? 'e' : 're'} place · ${p.score} points`, i ? 2600 : 4500);
       R.moveTo(p.id, P.x, PODIUM_Z, { face: 0 });
-      if (i) { await sleep(1700); continue; }
+      if (i) { await sleep(900); continue; }
       await until(() => { const a = R.people.get(p.id); return !a || Math.hypot(a.x - P.x, a.z - PODIUM_Z) < .15; }, 9000); if (!alive()) return;
       R.burst(); fanfare(); top.forEach(t => R.react(t.id, 'cheer', 6)); R.react('M', 'laugh', 3);
       S.podiumDone = true; publish(); say(LINES.podium.cheer);
@@ -531,7 +531,7 @@ function enterPodium() {
 function drum() {
   if (!S.sound || !window.__actx) return;
   try {
-    const c = __actx, t0 = c.currentTime + .03, len = 2.4, b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0);
+    const c = __actx, t0 = c.currentTime + .03, len = 1.1, b = c.createBuffer(1, c.sampleRate * len, c.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) { const t = i / c.sampleRate, hit = (t * 18) % 1; d[i] = (Math.random() * 2 - 1) * Math.exp(-hit * 9) * (.35 + .65 * t / len); }
     const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); src.buffer = b; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = .5;
     src.connect(f).connect(g).connect(c.destination); src.start(t0);

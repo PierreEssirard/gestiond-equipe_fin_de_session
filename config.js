@@ -296,7 +296,7 @@ export const LINES = {
   matchBad: [['P', 'Tabarouette… On dirait la première réunion entre Stuttgart et Detroit.'], ['M', 'Ha ha ! Exactement : sans décoder la culture de l’autre, la fusion échoue.']],
   /* podium de fin de partie : annonce, roulement de tambour, troisième, deuxième, première place, félicitations */
   podium: {
-    start: [['N', 'Et maintenant, le podium !'], ['P', 'Roulement de tambour…']],
+    start: [['N', 'Et maintenant, le podium !']],
     third: [['N', 'En troisième place…']],
     second: [['N', 'En deuxième place…']],
     first: [['N', 'Et la première place revient à…']],

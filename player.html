@@ -101,11 +101,11 @@ input[type=range]{width:100%;height:56px;accent-color:var(--acc)}
 <main id="m"><div class="state"><p class="mut">Connexion…</p></div></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME } from './config.js?v=27';
-import { connect } from './net.js?v=27';
-import { pruneSent, phoneMode, hash, sampleSnaps, makeClock } from './logic.js?v=27';
-import { genreDuPrenom } from './prenoms.js?v=27';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=27';
+import { GAME } from './config.js?v=28';
+import { connect } from './net.js?v=28';
+import { pruneSent, phoneMode, hash, sampleSnaps, makeClock, makeJitter } from './logic.js?v=28';
+import { genreDuPrenom } from './prenoms.js?v=28';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=28';
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
 const typo = s => s.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
@@ -137,7 +137,7 @@ async function start() {
   async function boot3d() {
     if (V || booting || !want3d) return; booting = true;
     try {
-      const mod = await import('./scene.js?v=27');
+      const mod = await import('./scene.js?v=28');
       V = makeView(mod);
     } catch (e) { console.warn('3D indisponible', e); want3d = false; }
     booting = false; render(); if (V) V.sync();
@@ -156,10 +156,13 @@ async function start() {
       setTimeout(() => $('load').classList.add('off'), 150);
     });
     const clock = makeClock(); let buf = [], lastWorld = null;
-    const DELAY = 300; // ms de retard d'affichage : absorbe les irrégularités du réseau
+    /* retard d'affichage : absorbe les irrégularités du réseau ; il s'ajuste en douceur au réseau réel (wifi de la classe) */
+    const jit = makeJitter(200); let delay = 300, lastStep = performance.now();
     net.onSnap(sn => {
       if (!sn || !sn.a) return;
-      if (clock.sample(sn.t, performance.now(), sn.sid)) buf = [];
+      const now = performance.now();
+      if (clock.sample(sn.t, now, sn.sid)) { buf = []; jit.reset(); }
+      jit.add(now - sn.t - clock.offset);
       if (buf.length && sn.t <= buf[buf.length - 1].t) return;
       buf.push(sn); if (buf.length > 40) buf.splice(0, buf.length - 40);
     });
@@ -186,9 +189,11 @@ async function start() {
       return true;
     }
     function step() {
-      const now = performance.now(), ht = clock.toHost(now);
+      const now = performance.now(), ht = clock.toHost(now), dts = Math.min(.25, (now - lastStep) / 1000); lastStep = now;
       if (ht === null || !buf.length) return;
-      const rt = ht - DELAY;
+      /* au plus 6 % de vitesse en plus ou en moins pendant l'ajustement : invisible à l'œil */
+      const tg = jit.target(); delay += Math.max(-60 * dts, Math.min(60 * dts, tg - delay));
+      const rt = ht - delay;
       while (buf.length > 2 && buf[1].t < rt - 1000) buf.shift();
       const st = sampleSnaps(buf, rt);
       for (const id in st) if (ensure(id)) R.drive(id, st[id]);
@@ -214,7 +219,7 @@ async function start() {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-    window.__phone = { R, buf: () => buf, clock, step, snap: (n = 1, dt = .05) => { for (let i = 0; i < n; i++) { step(); R.tick(dt); } return cv.toDataURL('image/jpeg', .85); } };
+    window.__phone = { R, buf: () => buf, clock, step, delay: () => delay, snap: (n = 1, dt = .05) => { for (let i = 0; i < n; i++) { step(); R.tick(dt); } return cv.toDataURL('image/jpeg', .85); } };
     return { sync, R };
   }
 

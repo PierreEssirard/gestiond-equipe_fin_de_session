@@ -188,6 +188,21 @@ export function sampleSnaps(buf, rt) {
   }
   return out;
 }
+/* Retard d'affichage adaptatif : chaque instantané arrive avec un retard réseau variable (latence - latence minimale).
+   Pour ne jamais tomber à court d'instantanés (personnages figés puis qui sautent), le téléphone affiche le passé
+   avec une marge = intervalle de publication + 90e centile de ces écarts (entre 300 et 750 ms). */
+export function makeJitter(interval = 200) {
+  const lags = [];
+  return {
+    add(lag) { if (!(lag >= 0) || !isFinite(lag)) return; lags.push(lag); if (lags.length > 60) lags.shift(); },
+    target() {
+      if (lags.length < 5) return 300;
+      const s = lags.slice().sort((a, b) => a - b), p90 = s[Math.min(s.length - 1, Math.floor(s.length * .9))];
+      return Math.max(300, Math.min(750, interval + 60 + p90));
+    },
+    reset() { lags.length = 0; }
+  };
+}
 /* Horloge : convertit le temps du projecteur en temps local (latence minimale observée). */
 export function makeClock() {
   let off = null, sid = null, lastT = -Infinity;
