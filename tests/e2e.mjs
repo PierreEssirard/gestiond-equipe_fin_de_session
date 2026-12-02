@@ -140,7 +140,8 @@ try {
     const lmax = Math.max(...lags), lmin = Math.min(...lags);
     if (lmax > 1 || lmin < -0.1) throw new Error(`décalage entre ${lmin.toFixed(2)} et ${lmax.toFixed(2)} s`);
     if (!moving.some(p => p[3])) throw new Error('pas d’animation de marche sur le téléphone');
-    const end = P[P.length - 1], hend = H[H.length - 1]; if (Math.hypot(end[1] - hend[1], end[2] - hend[2]) > .03) throw new Error('position finale différente');
+    const end = P[P.length - 1], hend = H[H.length - 1], f = v => v.toFixed(2), h10 = H[Math.max(0, H.length - 11)];
+    if (Math.hypot(end[1] - hend[1], end[2] - hend[2]) > .03) throw new Error(`position finale différente : téléphone ${f(end[1])}, ${f(end[2])} ; projecteur ${f(hend[1])}, ${f(hend[2])} (encore ${f(Math.hypot(hend[1] - h10[1], hend[2] - h10[2]))} m parcourus dans sa dernière demi-seconde, ${H.length} pas)`);
     console.log(`         décalage mesuré : ${lmin.toFixed(2)} à ${lmax.toFixed(2)} s`);
   });
   await check('bouton 2D puis 3D : on revient bien à la 3D', async () => {

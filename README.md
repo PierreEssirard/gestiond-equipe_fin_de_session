@@ -16,6 +16,8 @@ L'écran du projecteur montre une salle de classe en 3D. Les élèves scannent u
 | `tests/` | Tests automatiques (voir plus bas) |
 | `database.rules.json` | Règles de sécurité Firebase à coller dans la console |
 | `voices.js` | Textes parlés (narrateur, profs) partagés entre le jeu et le script de voix |
+| `tools/voix.html` | Génère toutes les voix ElevenLabs dans le navigateur et les télécharge en zip, à mettre dans `voix/` |
+| `tools/voix-azure.html` | Même chose avec Microsoft Azure Speech |
 | `tools/generer-voix.mjs` | Génère les voix ElevenLabs dans `voix/` (à lancer sur votre ordinateur) |
 | `tools/bench3d.html` | Banc d'essai de la fluidité 3D sur l'appareil qui l'ouvre (`?m=phone` : rendu téléphone, `?n=26` : nombre d'étudiants) |
 | `avatars.js` | Avatar de chaque joueur : homme ou femme selon le prénom, tenue la moins portée de la classe |
@@ -110,25 +112,26 @@ dès le chargement : il part sans délai.
 
 ### Voix du narrateur et des profs (Microsoft Azure Speech)
 
-**Voix actuelles : Microsoft Azure.** Les 222 répliques sont dans `voix/` (mp3), générées avec `tools/voix-azure.html` :
-Philippe (fr-CA Thierry), Mélanie (fr-CA Sylvie), narrateur (fr-FR Rémy), Klaus (accent allemand, Florian) et Mike
+**Voix actuelles : Microsoft Azure.** Les répliques sont dans `voix/` (mp3), générées avec `tools/voix-azure.html` :
+Philippe (fr-CA Jean, plus grave), Mélanie (fr-CA Sylvie), narrateur (fr-FR Rémy), Klaus (accent allemand, Florian) et Mike
 (accent américain, Andrew). Réglages dans `config.js` (`AZURE`). Pour régénérer après un changement de répliques :
 créez une ressource *Speech* gratuite (F0) dans le portail Azure, ouvrez `tools/voix-azure.html`, collez la clé,
 choisissez la région de la ressource, testez, générez, téléchargez `voix-azure.zip` et décompressez-le dans `voix/`.
 Le jeu précharge ces voix dès que la 3D est prête : les répliques s'enchaînent sans blanc.
 
-#### Ancienne méthode (ElevenLabs)
+#### Voix ElevenLabs (plus naturelles)
 
 Un narrateur lit les consignes, les questions et les réponses, puis les profs commentent. Klaus et Mike jouent leur scène à voix haute.
 
-**Voix humaines ElevenLabs.** Les répliques sont générées avec ElevenLabs et stockées dans la base Firebase (branche `voix`, en lecture seule) ou dans le dossier `voix/` du dépôt. Le jeu les charge au démarrage ; une réplique sans clip est lue par la synthèse vocale du navigateur. La clé API n'est stockée nulle part.
+**Voix humaines ElevenLabs.** `tools/voix.html` génère toutes les répliques avec ElevenLabs, dans le navigateur, puis
+télécharge `voix-elevenlabs.zip` à décompresser dans `voix/` (rien n'est écrit dans Firebase, la clé API n'est stockée
+nulle part). Choisissez le modèle (Eleven v3, le plus naturel, environ 15 000 crédits pour tout le jeu ; Turbo v2.5,
+deux fois moins cher), vérifiez les voix des cinq personnages (identifiants préremplis depuis `config.js`, `ELEVEN`),
+testez-les, puis générez. Avec l'offre gratuite, seules vos propres voix (Voice Design) et les voix par défaut
+passent par l'API : les voix de la bibliothèque demandent un forfait payant. Le jeu charge les voix au démarrage ;
+une réplique sans clip est lue par la synthèse vocale du navigateur.
 
-Pour régénérer après avoir modifié un texte ou une voix dans `config.js` :
-1. Dans la console Firebase, onglet **Règles**, passez `voix` en `".write": true` et publiez.
-2. Ouvrez `https://VOTRE-COMPTE.github.io/VOTRE-DEPOT/tools/voix.html`, collez une clé API ElevenLabs (permission *Text to Speech*) et cliquez sur **Générer les voix manquantes**. Cochez *Tout régénérer* si vous avez changé de voix.
-3. Remettez `voix` en `".write": false`.
-
-Sans toucher aux règles Firebase : depuis le dossier du dépôt sur votre ordinateur, lancez
+Depuis le dossier du dépôt sur votre ordinateur, vous pouvez aussi lancer
 `ELEVENLABS_API_KEY=votre_clé node tools/generer-voix.mjs` (PowerShell : `$env:ELEVENLABS_API_KEY="votre_clé"; node tools/generer-voix.mjs`),
 puis `git add voix && git commit -m "Voix" && git push`. Le script ne génère que les répliques qui n'ont de voix
 ni dans `voix/` ni dans Firebase, en commençant par les plus importantes. Si les crédits ElevenLabs s'épuisent, il s'arrête
@@ -149,7 +152,7 @@ de secours équivalent.
 | # | Activité | Questions | Mécanique |
 |---|---|---|---|
 | 1 | Les trois coins | Situation 1 · Un risque reste silencieux en réunion (Arthur, réf. B) · Situation 2 · Un commentaire est pris pour un reproche (Pierre E., réf. C) | Choix A, B ou C, l'avatar va dans le coin choisi. 45 s de vote |
-| 2 | La ligne humaine | Score d'Hofstede de l'Allemagne en contrôle de l'incertitude (65, diapo 5) · Note de franchise de l'équipe Charlie à mi-session (56, diapo 19) | Curseur 0-100, l'avatar se place sur la ligne |
+| 2 | La ligne humaine | Année de la fusion Daimler–Chrysler (19… → 98, soit 1998, diapo 16) · Délai avant de faire le point sur une règle commune (14 jours, soit deux semaines, diapo 14) | Curseur 0-100, l'avatar se place sur la ligne |
 | 3 | Vrai ou faux | Les dimensions d'Hofstede décrivent chaque personne (faux, diapo 5) · Modèle ethnocentrique : le siège diffuse ses méthodes (vrai, diapo 11) | Vrai = l'avatar se lève, faux = il reste assis |
 | 4 | La course au tableau | Situation 3 · Le partenaire souhaite construire la relation (Pierre-Louis, réf. A) · Situation 4 · Un message ambigu à distance (Malcom, réf. B) | Scène jouée par deux personnages, puis choix A, B ou C : l'avatar va dans la zone choisie, la première bonne réponse de chaque équipe court au tableau |
 | 5 | Le podium éclair | Méthode attribuée à Chrysler (diapo 16) · « Coopérer » selon Thomas–Kilmann (diapo 18) | Deux questions de 15 s à points doubles dans les quatre coins, puis les trois meilleurs montent ensemble sur le podium, confettis, et le mot de fin enchaîne tout seul |
@@ -174,6 +177,12 @@ Chaque situation (dans les coins et la course) a : `sit` (son numéro dans le di
 par choix, affichée au résultat), `why` (l'explication), `who` et `bloc` (qui présente, bloc du livre), `scene` et `cast`
 (la petite scène et le nom affiché des deux personnages), `screen` (texte de l'écran de la salle pendant la scène) et
 `talk` (l'échange des profs pendant le vote). Le commentaire de fin de jeu reprend la diapo 22 (`takeaways`, `closing`).
+
+### La ligne humaine
+
+Chaque question a sa réponse écrite sur une diapo montrée avant le jeu : `diapo` (son numéro), `val` (la bonne position
+sur le curseur de 0 à 100) et `ans` (la réponse affichée et dite au résultat, par exemple « 1998 » quand le curseur
+demande les deux derniers chiffres). Un test vérifie qu'aucune question de la ligne n'est sans diapo.
 
 ### La fusion à l'aveugle
 

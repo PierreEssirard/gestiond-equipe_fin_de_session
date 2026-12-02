@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Générateur de voix</title>
+<title>Voix ElevenLabs</title>
 <style>
 /* VOICE outil de préparation, sobre et lisible
    IDEA une console de studio d'enregistrement : une piste par réplique
    PICTURE la liste des répliques qui se cochent une à une
    COLOUR graphite, jaune signal, vert pour fait, rouge pour échec
    TYPE system-ui
-   LAYOUT une colonne : clé, bouton, progression, pistes */
+   LAYOUT une colonne : clé, modèle, voix, boutons, progression, pistes */
 :root{color-scheme:dark;--bg:#0f1416;--card:#182024;--edge:rgba(255,255,255,.12);--ink:#eef2f3;--mut:#9fb0b6;--acc:#ffd34d;--ok:#2fb36a;--ko:#e0574b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
@@ -19,8 +19,11 @@ h1{margin:0;font-size:34px;line-height:1.05}
 p{margin:0;color:var(--mut)}
 .card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;display:grid;gap:12px}
 label{font-weight:700}
-input[type=password]{width:100%;font:16px monospace;padding:12px;border-radius:10px;border:2px solid var(--edge);background:#0c1113;color:var(--ink)}
-input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{width:100%;font:16px monospace;padding:12px;border-radius:10px;border:2px solid var(--edge);background:#0c1113;color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.voices label{display:grid;gap:4px;font-size:14px}
+.voices input{font-size:13px;padding:8px}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 button{font:700 16px system-ui;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--acc);color:#111;cursor:pointer}
 button[disabled]{opacity:.45;cursor:default}
@@ -37,75 +40,108 @@ li button{min-height:32px;padding:4px 10px;font-size:13px;background:#2a353a;col
 </head>
 <body>
 <main>
-  <h1>Générateur de voix ElevenLabs</h1>
-  <p>Crée une fois toutes les répliques du jeu (narrateur, profs, Klaus et Mike) et les range dans la base Firebase du jeu. La clé reste dans cette page : elle n’est ni enregistrée ni publiée.</p>
+  <h1>Voix du jeu · ElevenLabs</h1>
+  <p>Génère toutes les répliques avec ElevenLabs, puis télécharge un fichier <b>voix-elevenlabs.zip</b> à renvoyer à Claude (ou à décompresser dans le dossier <code>voix/</code> du dépôt). La clé reste dans cette page : elle n’est ni enregistrée ni publiée, et rien n’est écrit dans la base du jeu.</p>
   <section class="card">
-    <label for="k">Clé API ElevenLabs (Developers &gt; API Keys)</label>
+    <label for="k">Clé API ElevenLabs (elevenlabs.io › Developers › API Keys)</label>
     <input type="password" id="k" autocomplete="off" spellcheck="false" placeholder="sk_…">
-    <div class="row"><button id="go">Générer les voix manquantes</button><label><input type="checkbox" id="force"> Tout régénérer</label><span id="sum"></span></div>
+    <label for="model">Modèle</label>
+    <select id="model">
+      <option value="eleven_v3">Eleven v3 : le plus naturel, vrais rires (1 crédit par caractère)</option>
+      <option value="eleven_turbo_v2_5">Turbo v2.5 : naturel, deux fois moins cher (0,5 crédit par caractère)</option>
+      <option value="eleven_multilingual_v2">Multilingual v2 : stable (1 crédit par caractère)</option>
+    </select>
+    <div class="voices" id="voices"></div>
+    <div class="row"><button id="test">1. Tester les 5 voix</button><button id="go">2. Générer toutes les répliques</button><button id="zip" disabled>3. Télécharger voix-elevenlabs.zip</button></div>
+    <p id="sum"></p>
     <div class="bar"><i id="bar"></i></div>
     <div id="log"></div>
   </section>
   <ol id="list"></ol>
 </main>
 <script type="module">
-import { GAME, LINES, ELEVEN, FIREBASE, voiceSettings, voiceText, ttsText } from '../config.js?v=38';
-import { allLines, keyFor, spoken } from '../voices.js?v=38';
+import { GAME, LINES, ELEVEN, voiceSettings, ttsText } from '../config.js?v=39';
+import { allLines, keyFor, spoken } from '../voices.js?v=39';
 const $ = id => document.getElementById(id);
-const DB = FIREBASE.databaseURL.replace(/\/$/, '');
 const lines = allLines(GAME, LINES).map(l => ({ ...l, key: keyFor(l.who, l.text) }));
 const WHO = { N: 'Narrateur', M: 'Mélanie', P: 'Philippe', k: 'Klaus', mi: 'Mike' };
-const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-let have = new Set(), repo = new Set();   // repo : clips rangés dans le dépôt (voix/*.mp3)
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clips = new Map();
+/* une voix par personnage, modifiable ici (identifiant de voix ElevenLabs) */
+$('voices').innerHTML = Object.keys(WHO).map(w => `<label>${WHO[w]}<input id="v_${w}" value="${esc(ELEVEN.voices[w])}" spellcheck="false" autocomplete="off"></label>`).join('');
 $('list').innerHTML = lines.map((l, i) => `<li id="l${i}"><b>${i + 1}</b><b>${WHO[l.who]}</b><span>${esc(l.text)}</span><span class="row"><span class="st"></span><button data-play="${i}" hidden>Écouter</button></span></li>`).join('');
-const log = t => { $('log').textContent = t; };
-function mark(i, cls, st) { const el = $('l' + i); el.className = cls; el.querySelector('.st').textContent = st; el.querySelector('[data-play]').hidden = cls !== 'ok'; }
-async function refresh() {
-  try { const r = await fetch(DB + '/voix.json?shallow=true'); have = new Set(Object.keys((await r.json()) || {})); } catch (e) { have = new Set(); }
-  try { const r = await fetch('../voix/index.json', { cache: 'no-store' }); repo = new Set(r.ok ? await r.json() : []); repo.forEach(k => have.add(k)); } catch (e) { }
-  lines.forEach((l, i) => have.has(l.key) ? mark(i, 'ok', 'prête') : mark(i, '', ''));
-  $('sum').textContent = `${lines.filter(l => have.has(l.key)).length} / ${lines.length} prêtes · ${lines.reduce((s, l) => s + spoken(l.text).length, 0)} caractères au total`;
+const said = l => ttsText(l.who, l.text, spoken(l.text));
+function summary() {
+  ELEVEN.model = $('model').value;
+  const chars = lines.reduce((s, l) => s + said(l).length, 0), rate = /turbo|flash/.test(ELEVEN.model) ? .5 : 1;
+  $('sum').textContent = `${lines.length} répliques · ${chars} caractères · environ ${Math.ceil(chars * rate / 100) * 100} crédits avec ce modèle`;
 }
-refresh();
-const b64 = buf => { let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
-async function tts(key, l) {
-  const body = { text: ttsText(l.who, l.text, spoken(l.text)), model_id: ELEVEN.model, voice_settings: voiceSettings(l.who, l.text) };
-  for (let a = 1; a <= 4; a++) {
-    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ELEVEN.voices[l.who]}?output_format=mp3_44100_96`, { method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify(body) });
+const log = t => { $('log').textContent = t; };
+const mark = (i, cls, st) => { const el = $('l' + i); el.className = cls; el.querySelector('.st').textContent = st; el.querySelector('[data-play]').hidden = cls !== 'ok'; };
+/* changer de modèle ou de voix : les répliques concernées sont à refaire, pour garder une seule voix par personnage */
+const forget = who => { lines.forEach((l, i) => { if (!who || l.who === who) { clips.delete(l.key); mark(i, '', ''); } }); $('zip').disabled = !clips.size; };
+$('model').onchange = () => { forget(); summary(); };
+Object.keys(WHO).forEach(w => $('v_' + w).onchange = () => forget(w));
+summary();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function tts(l) {
+  const key = $('k').value.trim(), voice = $('v_' + l.who).value.trim();
+  const body = { text: said(l), model_id: ELEVEN.model, voice_settings: voiceSettings(l.who, l.text) };
+  if (/turbo|flash/.test(ELEVEN.model)) body.language_code = 'fr';   // seuls Turbo et Flash acceptent la langue imposée
+  for (let a = 1; a <= 5; a++) {
+    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_96`, { method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' }, body: JSON.stringify(body) });
     if (r.ok) return r.arrayBuffer();
-    const msg = await r.text();
-    if (r.status === 429 || r.status >= 500) { await new Promise(s => setTimeout(s, 2000 * a)); continue; }
-    throw new Error(`HTTP ${r.status} ${msg.slice(0, 200)}`);
+    const msg = (await r.text()).slice(0, 240);
+    if (r.status === 429 || r.status >= 500) { await sleep(2500 * a); continue; }
+    throw new Error(`HTTP ${r.status} ${msg}${r.status === 401 ? ' : clé refusée' : ''}`);
   }
   throw new Error('trop d’échecs');
 }
-$('go').onclick = async () => {
-  const key = $('k').value.trim(); if (!key) { log('Collez d’abord votre clé API.'); return; }
-  $('go').disabled = true; const force = $('force').checked;
-  const todo = lines.map((l, i) => [l, i]).filter(([l]) => force || !have.has(l.key));
-  let n = 0, fail = 0, stop = false;
+const fatal = m => /HTTP 40[13]|quota_exceeded|voice_not_found|not available for free/i.test(m);
+async function run(idx) {
+  if (!$('k').value.trim()) { log('Collez d’abord la clé.'); return; }
+  ELEVEN.model = $('model').value;
+  $('go').disabled = $('test').disabled = $('model').disabled = true;
+  const todo = idx.slice(); let n = 0, fail = 0, stop = false;
   const work = async () => {
     while (todo.length && !stop) {
-      const [l, i] = todo.shift(); mark(i, 'run', 'génération…');
-      try {
-        const buf = await tts(key, l);
-        const r = await fetch(`${DB}/voix/${l.key}.json`, { method: 'PUT', body: JSON.stringify(b64(buf)) });
-        if (!r.ok) throw new Error('Firebase ' + r.status);
-        have.add(l.key); mark(i, 'ok', 'prête');
-      } catch (e) { fail++; mark(i, 'ko', 'échec'); log(e.message); if (/401|quota|credit|invalid_api_key/i.test(e.message)) stop = true; }
-      n++; $('bar').style.width = (n / (n + todo.length) * 100) + '%';
+      const i = todo.shift(), l = lines[i]; mark(i, 'run', 'génération…');
+      try { clips.set(l.key, await tts(l)); mark(i, 'ok', 'prête'); }
+      catch (e) { fail++; mark(i, 'ko', 'échec'); log(`${WHO[l.who]} : ${e.message}`); if (fatal(e.message)) stop = true; }
+      n++; $('bar').style.width = (n / idx.length * 100) + '%';
+      if (!fail) log(`${n} / ${idx.length}`);
     }
   };
-  await Promise.all([work(), work(), work()]);
-  $('go').disabled = false; await refresh();
-  log(fail ? `${fail} réplique(s) en échec. Relancez pour réessayer.` : 'Terminé : toutes les voix sont dans la base. Rechargez le jeu (Ctrl+Maj+R).');
+  await Promise.all([work(), work()]);   // deux requêtes à la fois : la limite de l'offre gratuite
+  $('go').disabled = $('test').disabled = $('model').disabled = false; $('zip').disabled = !clips.size;
+  if (fail) log($('log').textContent + `\n${fail} réplique(s) en échec. Relancez « Générer » pour réessayer : seules les manquantes sont refaites.`);
+  else if (idx.length > 5) log(`Terminé : ${clips.size} répliques. Cliquez sur « Télécharger voix-elevenlabs.zip ».`);
+  else log('Écoutez les cinq voix ci-dessous, puis lancez la génération complète.');
+}
+$('test').onclick = () => { const seen = new Set(), idx = []; lines.forEach((l, i) => { if (!seen.has(l.who) && l.text.length > 25) { seen.add(l.who); idx.push(i); } }); run(idx); };
+$('go').onclick = () => run(lines.map((l, i) => i).filter(i => !clips.has(lines[i].key)));
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-play]'); if (b) new Audio(URL.createObjectURL(new Blob([clips.get(lines[+b.dataset.play].key)], { type: 'audio/mpeg' }))).play(); });
+/* archive zip sans compression (les mp3 sont déjà compressés) */
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const [name, data] of files) {
+    const u = new Uint8Array(data), nm = enc.encode(name), c = crc32(u), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, c, true); h.setUint32(18, u.length, true); h.setUint32(22, u.length, true); h.setUint16(26, nm.length, true);
+    parts.push(h.buffer, nm, u);
+    const d = new DataView(new ArrayBuffer(46)); d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint32(16, c, true); d.setUint32(20, u.length, true); d.setUint32(24, u.length, true); d.setUint16(28, nm.length, true); d.setUint32(42, off, true);
+    cen.push(d.buffer, nm); off += 30 + nm.length + u.length;
+  }
+  const size = cen.reduce((s, x) => s + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
+}
+$('zip').onclick = () => {
+  const files = [...clips].map(([k, b]) => [k + '.mp3', b]);
+  files.push(['index.json', new TextEncoder().encode(JSON.stringify([...clips.keys()]))]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = 'voix-elevenlabs.zip'; a.click();
 };
-$('list').addEventListener('click', async e => {
-  const b = e.target.closest('[data-play]'); if (!b) return;
-  const l = lines[+b.dataset.play]; if (repo.has(l.key)) return new Audio(`../voix/${l.key}.mp3`).play();
-  const r = await fetch(`${DB}/voix/${l.key}.json`); const s = await r.json();
-  if (s) new Audio('data:audio/mpeg;base64,' + s).play();
-});
 </script>
 </body>
 </html>

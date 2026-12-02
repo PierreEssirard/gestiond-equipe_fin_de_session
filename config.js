@@ -95,14 +95,16 @@ export const GAME = {
           why: 'Le seul fait certain, c’est le commentaire. On demande : « Le plan entier, ou une hypothèse précise ? Quel critère n’est pas respecté ? » On intervient entre le fait et le jugement. Repères : Meier, ch. 4 ; séances 7 et 8.',
           talk: [['P', '« À reprendre. » Deux mots, et voilà deux équipes en guerre.'], ['M', 'Ha ! Avant de juger, on vérifie ce que l’autre voulait dire.']] }
       ] },
-    { type: 'line', name: 'La ligne humaine', bloc: 'Bloc A et équipe Charlie · des chiffres du diapo',
-      rule: 'Estimez le score sur votre téléphone, de 0 à 100. Votre avatar se place sur la ligne. Plus vous êtes proche, plus vous gagnez.',
+    /* La ligne humaine : chaque réponse est écrite sur une diapo montrée avant le jeu (diapo, dans why).
+       val : la position juste sur le curseur de 0 à 100 ; ans : la réponse affichée et dite au résultat (sinon val). */
+    { type: 'line', name: 'La ligne humaine', bloc: 'Cas Daimler–Chrysler et bloc D · des chiffres du diapo',
+      rule: 'Estimez la réponse sur votre téléphone, de 0 à 100. Votre avatar se place sur la ligne. Plus vous êtes proche, plus vous gagnez.',
       qs: [
-        { q: 'Contrôle de l’incertitude (« combien de règles et de repères ? ») : quel score Hofstede pour l’Allemagne, le pays de Daimler ?', val: 65, t: 25,
-          why: '65 pour l’Allemagne, 46 pour les États-Unis : on retrouve la planification de Daimler et la flexibilité de Chrysler. Une tendance collective, à vérifier auprès de l’équipe (diapo 5).' },
-        { q: 'Au bilan de mi-session, quelle note l’équipe Charlie s’est-elle donnée en franchise, sur 100 ?', val: 56, t: 25,
-          why: '56 sur 100. D’où nos deux priorités : oser dire les désaccords (tour de table, avocat du diable) et clarifier les rôles : un responsable, un relecteur, une échéance (diapo 19).',
-          talk: [['P', 'Une équipe qui note sa propre franchise… J’espère qu’ils ont été francs.'], ['M', 'Ha ! C’est justement tout l’enjeu, Philippe.']] }
+        { q: 'En quelle année Daimler et Chrysler annoncent-ils leur « fusion entre égaux » ? Placez-vous sur les deux derniers chiffres : 19…', val: 98, ans: '1998', diapo: 16, t: 25,
+          why: 'Une « fusion entre égaux » sur le papier : Daimler en Europe et dans le haut de gamme, Chrysler en Amérique du Nord. Au quotidien, la standardisation face à la flexibilité, puis des pièces communes rares (diapo 16).' },
+        { q: 'Tester une règle commune, puis l’ajuster : au bout de combien de jours l’équipe fait-elle le point ?', val: 14, ans: '14 jours', diapo: 14, t: 25,
+          why: 'Deux semaines : on regarde si les réserves arrivent à temps, puis on ajuste. Repérer ses habitudes, explorer celles de l’autre, tester une règle commune (diapo 14).',
+          talk: [['P', 'Deux semaines pour tester une règle ? Moi, j’en change tous les lundis.'], ['M', 'Ha ! Et le mardi, plus personne ne sait laquelle s’applique.']] }
       ] },
     { type: 'standsit', name: 'Vrai ou faux', bloc: 'Blocs A et C · Hofstede et organisation',
       rule: 'Vrai : votre avatar se lève. Faux : il reste assis. 15 secondes par affirmation.',

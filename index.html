@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=38';
-import { connect } from './net.js?v=38';
-import { keyFor, spoken, NARR } from './voices.js?v=38';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=38';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=38';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=38';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=39';
+import { connect } from './net.js?v=39';
+import { keyFor, spoken, NARR } from './voices.js?v=39';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=39';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=39';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=39';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -300,7 +300,7 @@ function publish(extra = {}) {
   const st = cur(), o = { gid: S.gid, step: S.step, kind: st.k, phase: S.phase || null, key: KEY(), teams: GAME.teams.map(t => t.name), v: Date.now() };
   if (st.k === 'podium') { o.podium = (S.podium || []).map(p => ({ id: p.id, name: p.name, score: p.score })); o.podiumShown = S.podiumShown || 0; o.podiumDone = !!S.podiumDone; }
   if (st.ai !== undefined) { const a = act(); o.act = { i: st.ai, n: GAME.acts.length, name: a.name, rule: a.rule, type: a.type, refLabel: a.refLabel || null }; }
-  if (st.k === 'q') { const q = qq(); o.q = { text: q.q, title: q.title || null, ask: q.ask || null, sit: q.sit || null, sitN: SIT_N, opts: q.opts || null, t: q.t, idx: st.qi, n: act().qs.length, type: act().type }; if (S.phase === 'reveal') o.reveal = { ok: q.ok ?? null, val: q.val ?? null, half: q.half || null, why: q.why };
+  if (st.k === 'q') { const q = qq(); o.q = { text: q.q, title: q.title || null, ask: q.ask || null, sit: q.sit || null, sitN: SIT_N, opts: q.opts || null, t: q.t, idx: st.qi, n: act().qs.length, type: act().type }; if (S.phase === 'reveal') o.reveal = { ok: q.ok ?? null, val: q.val ?? null, ans: q.ans ?? null, half: q.half || null, why: q.why };
     if (act().type === 'match' && S.match) o.match = { cards: S.match.cards, pairs: S.match.pairs.map(p => [p[0], p[1]]), miss: S.match.miss }; }
   net.setState(Object.assign(o, extra));
 }
@@ -839,9 +839,9 @@ function render() {
       h += `<div class="opts" style="--n:${q.opts.length}">${q.opts.map((o, i) => { const C = GAME.corners[i], cls = R_ ? (i === q.ok ? 'ok' : half.includes(i) ? 'half' : 'no') : ''; return `<div class="opt ${cls}" style="--c:${C.color}"><span class="l">${C.l}</span><span>${esc(o)}${R_ && q.notes ? `<small class="note">${i === q.ok ? '✓ ' : half.includes(i) ? '≈ ' : '✗ '}${esc(q.notes[i])}</small>` : ''}</span>${R_ ? `<em>${Math.round(cnt[i] / tot * 100)} %</em><i style="width:${cnt[i] / tot * 100}%"></i>` : ''}</div>`; }).join('')}</div>`;
     }
     if (a.type === 'standsit') { const v = Object.values(answers).filter(x => x.v === true).length; h += R_ ? `<div class="row"><span class="big">${q.ok ? 'Vrai' : 'Faux'}</span><div class="stat"><small>Debout (vrai)</small><strong>${v}</strong></div><div class="stat"><small>Assis (faux)</small><strong>${k - v}</strong></div></div>` : `<div class="row"><div class="stat"><small>Sur votre téléphone</small><strong>Vrai = debout · Faux = assis</strong></div></div>`; }
-    if (a.type === 'line' && R_) { const vals = Object.values(answers).map(x => +x.v), avg = vals.length ? Math.round(vals.reduce((s, x) => s + x, 0) / vals.length) : 0; const best = R_.ans.slice().sort((x, y) => Math.abs(x.v - q.val) - Math.abs(y.v - q.val))[0]; h += `<div class="row"><span class="big">${q.val}</span><div class="stat"><small>Moyenne de la classe</small><strong>${avg}</strong></div>${best ? `<div class="stat"><small>Le plus proche</small><strong>${esc(players[best.pid]?.name)} · ${best.v}</strong></div>` : ''}</div>`; }
+    if (a.type === 'line' && R_) { const vals = Object.values(answers).map(x => +x.v), avg = vals.length ? Math.round(vals.reduce((s, x) => s + x, 0) / vals.length) : 0; const best = R_.ans.slice().sort((x, y) => Math.abs(x.v - q.val) - Math.abs(y.v - q.val))[0]; h += `<div class="row"><span class="big">${esc(String(q.ans ?? q.val))}</span><div class="stat"><small>Moyenne de la classe</small><strong>${avg}</strong></div>${best ? `<div class="stat"><small>Le plus proche</small><strong>${esc(players[best.pid]?.name)} · ${best.v}</strong></div>` : ''}</div>`; }
     if (S.phase !== 'reveal' && S.phase !== 'scene') h += `<div class="row"><div class="meter"><i style="width:${n ? k / n * 100 : 0}%"></i></div><span class="kick" style="color:var(--mut)">${k} sur ${n} ont répondu</span></div>`;
-    if (R_) h += `<div class="why"><b>${a.type === 'line' ? 'Score : ' + q.val : q.opts ? (a.refLabel ? a.refLabel + ' : ' : 'Réponse ') + GAME.corners[q.ok].l : q.ok ? 'Vrai' : 'Faux'}.</b> ${esc(q.why)}</div>`;
+    if (R_) h += `<div class="why"><b>${a.type === 'line' ? 'Réponse : ' + esc(String(q.ans ?? q.val)) : q.opts ? (a.refLabel ? a.refLabel + ' : ' : 'Réponse ') + GAME.corners[q.ok].l : q.ok ? 'Vrai' : 'Faux'}.</b> ${esc(q.why)}</div>`;
   }
   if (st.k === 'podium') {
     const top = S.podium || [], n = top.length, shown = S.podiumShown || 0;

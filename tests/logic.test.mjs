@@ -106,7 +106,14 @@ test('configuration : questions cohérentes', () => {
     for (const q of a.qs) {
       assert.ok(q.q && q.q.length > 5, 'question vide');
       assert.ok(q.t >= 5, 'temps trop court');
-      if (a.type === 'line') assert.ok(q.val >= 0 && q.val <= 100, 'valeur de ligne hors 0-100');
+      if (a.type === 'line') {
+        assert.ok(Number.isInteger(q.val) && q.val >= 0 && q.val <= 100, 'valeur de ligne hors 0-100');
+        /* la réponse doit être sur une diapo montrée avant le jeu (diapos 1 à 19), et l'explication le dit */
+        assert.ok(Number.isInteger(q.diapo) && q.diapo >= 1 && q.diapo <= 19, `ligne : diapo manquante pour « ${q.q} »`);
+        assert.ok(q.why.includes(`diapo ${q.diapo}`), `ligne : l'explication ne cite pas la diapo ${q.diapo}`);
+        assert.ok(q.ans === undefined || String(q.ans).includes(String(q.val)), `ligne : « ${q.ans} » ne correspond pas à ${q.val}`);
+        assert.equal(NARR.reveal(a, q, GAME.corners), `La réponse était ${q.ans ?? q.val}.`);
+      }
       else if (a.type === 'standsit') assert.equal(typeof q.ok, 'boolean');
       else if (a.type === 'match') {
         assert.ok(q.cards.length >= 2, 'au moins deux consignes');
@@ -255,7 +262,7 @@ test('placement : obstacles', () => {
 });
 
 /* ---------- voix ---------- */
-import { allLines, keyFor } from '../voices.js';
+import { allLines, keyFor, NARR } from '../voices.js';
 import { ELEVEN } from '../config.js';
 import { sampleSnaps as sample2, packPerson as pack2 } from '../logic.js';
 

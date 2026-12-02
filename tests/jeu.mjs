@@ -107,6 +107,8 @@ try {
     if (s.k === 'podium') {
       await check('podium éclair : les gagnants montent ensemble tout de suite, confettis, puis le mot de fin', async () => {
         await wait(host, () => __host.S.podiumDone, null, 90000);
+        /* la montée sur la marche est une animation de quelques images : on lui laisse 3 s, même sur une machine chargée */
+        await wait(host, () => (__host.R.people.get(__host.S.podium[0].id)?.lift || 0) > .3, null, 3000).catch(() => { });
         const r = await host.evaluate(() => { const top = __host.S.podium, P = __host.players(), a = __host.R.people.get(top[0].id);
           return { ids: top.map(p => p.id), scores: top.map(p => P[p.id].score), lift: a.lift, shown: __host.S.podiumShown, said: __host.said().map(x => x.t) }; });
         if (r.ids[0] !== 'pA' || r.ids[1] !== 'pB') throw new Error('classement : ' + JSON.stringify(r.ids) + ' ' + JSON.stringify(r.scores));
