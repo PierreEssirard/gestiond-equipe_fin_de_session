@@ -165,7 +165,7 @@ export const GAME = {
    d'ElevenLabs (bouton « Add to my voices », puis copiez le « Voice ID »).
    Par défaut : voix standard d'ElevenLabs, qui parlent français avec le modèle multilingue. */
 export const ELEVEN = {
-  model: 'eleven_multilingual_v2',
+  model: 'eleven_v3',   // v3 : intonation plus naturelle, vrais rires ([laughs]) au lieu de « Ha ha » lus
   voices: {
     N: '3hviE7nONcivv0HJiYKo',  // narrateur : voix conçue, français standard sans accent (Voice Design)
     M: 'By8JYBR318pkS66woKw6',  // Mélanie Cloutier : voix conçue, français standard, posée et claire
@@ -186,8 +186,18 @@ export const ELEVEN = {
   ]
 };
 const lineSet = (who, text) => ELEVEN.lineSettings.find(x => x.who === who && x.match.test(text)) || {};
-export const voiceSettings = (who, text) => lineSet(who, text).settings || ELEVEN.settings[who] || ELEVEN.settings.default;
+const V3 = () => ELEVEN.model === 'eleven_v3';
+export const voiceSettings = (who, text) => {
+  const st = lineSet(who, text).settings || ELEVEN.settings[who] || ELEVEN.settings.default;
+  return V3() ? { ...st, stability: st.stability < .3 ? 0 : st.stability > .75 ? 1 : .5 } : st;   // v3 n'accepte que 0, 0,5 ou 1
+};
 export const voiceText = (who, text) => lineSet(who, text).say || null;   // null : le texte normal (spoken)
+/* texte envoyé à ElevenLabs : avec v3, « Ha ! », « Ha ha ha ! » deviennent un vrai rire */
+export const ttsText = (who, text, plain) => {
+  const t = voiceText(who, text) || plain;
+  if (!V3()) return t;
+  return t.replace(/^(?:Ha(?: ha)*\s*!\s*)/i, '[laughs] ').replace(/\s+Ha(?: ha)*\s*!/g, ' [laughs]').trim();
+};
 
 /* ---------- Les profs (apparence générique, pas des portraits) ---------- */
 export const PROFS = {
@@ -217,7 +227,11 @@ export const LINES = {
     [['P', 'Choisissez bien votre camp : Stuttgart ou Detroit, c’est pour la vie.'], ['M', 'Ha ! Pour dix minutes, Philippe. Pas pour la vie.']],
     [['M', 'Pendant que tout le monde se connecte : qui a lu le chapitre sur Daimler-Chrysler ?'], ['P', 'Moi. Deux fois. Je ne comprends toujours pas pourquoi ils ont fusionné.'], ['M', 'Ha ha ! Vous allez comprendre aujourd’hui.']],
     [['P', 'Moi, je reste neutre. Ni Stuttgart ni Detroit : aujourd’hui, je suis Suisse.'], ['M', 'Ha ha ! L’évitement, c’est aussi un mode de gestion de conflit.']],
-    [['M', 'Si le code ne fonctionne pas, demandez à votre voisin. C’est déjà du travail d’équipe.'], ['P', 'Et si votre voisin ne répond pas, c’est une culture à contexte fort.']]
+    [['M', 'Si le code ne fonctionne pas, demandez à votre voisin. C’est déjà du travail d’équipe.'], ['P', 'Et si votre voisin ne répond pas, c’est une culture à contexte fort.']],
+    [['M', 'On attend encore quelques retardataires. Profitez-en pour choisir un pseudonyme dont vous serez fiers.'], ['P', 'Évitez « Philippe ». C’est déjà pris, et il est irremplaçable.'], ['M', 'Ha ha ! Modeste, en plus.']],
+    [['P', 'Petit rappel : il n’y a pas de mauvaise réponse.'], ['M', 'Philippe… il y a des mauvaises réponses.'], ['P', 'D’accord. Mais elles sont rares. Et souvent drôles.']],
+    [['M', 'Le jeu reprend notre présentation : Hofstede, Hall, Thomas–Kilmann. Rien que vous ne connaissiez déjà.'], ['P', 'Rien que vous n’auriez dû connaître, disons.']],
+    [['P', 'J’ai demandé un café allemand et un café américain. J’ai reçu un thé.'], ['M', 'Ha ha ! Le compromis, Philippe. Personne n’est content, mais tout le monde boit.']]
   ],
   intro: {
     corners: [['P', 'Tabarouette, de vraies situations de projet ! Ici, pas de piège : seulement des choix.'], ['M', 'Et parfois plusieurs réactions raisonnables. L’important, c’est de savoir pourquoi vous commencez par celle-là.']],
@@ -243,7 +257,13 @@ export const LINES = {
     [['P', 'Je ne dis rien. Mais je regarde.']],
     [['M', 'Vous pouvez en discuter entre vous. Dans une équipe, on a le droit de se parler.']],
     [['P', 'Petite pression amicale : votre note n’en dépend pas. Enfin, presque pas.'], ['M', 'Ha ha ! Elle n’en dépend pas du tout, rassurez-vous.']],
-    [['P', 'Ça réfléchit fort dans la salle. J’entends presque les neurones.']]
+    [['P', 'Ça réfléchit fort dans la salle. J’entends presque les neurones.']],
+    [['M', 'Prenez une seconde pour relire la question. La réponse est souvent dans un détail.'], ['P', 'Moi, je relis toujours. Surtout quand je me suis déjà trompé.']],
+    [['P', 'Je sens une grande tension dans la salle. C’est beau, l’engagement.'], ['M', 'Ha ! Ou c’est le chrono.']],
+    [['M', 'Rappelez-vous : comprendre l’autre culture, ce n’est pas l’adopter. C’est la décoder.']],
+    [['P', 'Si votre voisin répond très vite, ne le copiez pas. Il bluffe peut-être.'], ['M', 'Ha ha ! Ou il a simplement étudié.']],
+    [['M', 'Encore quelques secondes. Fiez-vous à votre raisonnement, pas à votre premier réflexe.'], ['P', 'Mon premier réflexe, c’est toujours de manger. Ça ne m’aide pas beaucoup ici.']],
+    [['P', 'Ça me rappelle mes réunions du lundi matin : beaucoup de réflexion, peu de décisions.'], ['M', 'Ha ! Sauf qu’ici, le chrono décide pour vous.']]
   ],
   /* première bonne réponse majoritaire : gros plan sur Philippe qui crie et saute, bras levés */
   youhou: [['P', 'YOUHOUUUUU !', 'youhou'], ['M', 'Ha ha ha ! Philippe, on se calme, il reste encore des questions !'], ['P', 'Je ne me calme jamais quand mes étudiants ont raison.']],
@@ -257,7 +277,10 @@ export const LINES = {
     [['P', 'Regardez-moi cette synergie ! Daimler et Chrysler auraient payé cher pour ça.'], ['M', 'Ha ! Trente-six milliards, pour être exacte.']],
     [['M', 'Belle réponse d’équipe : diverse, mais alignée.'], ['P', 'Je n’aurais pas dit mieux. Alors je ne dis rien.'], ['M', 'Ha ha ! Une première.']],
     [['P', 'Si ça continue, je vais devoir vous mettre une bonne note.'], ['M', 'Ha ha ! Heureusement, ce n’est pas lui qui corrige.']],
-    [['M', 'Superbe. Vous avez vérifié avant de décider : exactement ce que recommande Meier.'], ['P', 'Moi, je n’ai rien vérifié. Mais j’ai eu de la chance.']]
+    [['M', 'Superbe. Vous avez vérifié avant de décider : exactement ce que recommande Meier.'], ['P', 'Moi, je n’ai rien vérifié. Mais j’ai eu de la chance.']],
+    [['P', 'Franchement, je suis ému. Vous avez écouté en classe.'], ['M', 'Ha ha ! Ne pleure pas, Philippe, il reste des questions.']],
+    [['M', 'Très belle lecture de la situation. Vous avez vu ce qui n’était pas dit.'], ['P', 'Moi, je n’ai rien vu. Mais je fais semblant depuis le début.']],
+    [['P', 'Bravo ! Même le service des ressources humaines de Chrysler n’aurait pas trouvé.'], ['M', 'Ha ! Surtout pas eux, en fait.']]
   ],
   mid: [
     [['M', 'La moitié de la classe a compris. L’autre moitié, on en reparle en révision.'], ['P', 'L’autre moitié regardait son téléphone pour autre chose que le jeu, à mon avis.']],
@@ -269,7 +292,10 @@ export const LINES = {
     [['P', 'On dirait le conseil d’administration de 1998 : personne n’est d’accord.'], ['M', 'Ha ha ! Et on connaît la suite.']],
     [['P', 'Moitié Stuttgart, moitié Detroit. Au moins, c’est équitable.'], ['M', 'Ha ! Équitable, oui. Efficace, pas encore.']],
     [['M', 'Quand une équipe se divise, prenez le temps de comprendre pourquoi.'], ['P', 'Ou tirez à pile ou face. Non, oubliez ce que je viens de dire.'], ['M', 'Ha ha !']],
-    [['P', 'Moitié juste, moitié créatif. On appelle ça une équipe multiculturelle.'], ['M', 'Ha ha ! Et c’est justement le moment de faire circuler les points de vue.']]
+    [['P', 'Moitié juste, moitié créatif. On appelle ça une équipe multiculturelle.'], ['M', 'Ha ha ! Et c’est justement le moment de faire circuler les points de vue.']],
+    [['M', 'Partagé. Et c’est intéressant : les deux camps avaient de bons arguments.'], ['P', 'L’un des deux camps avait surtout de l’imagination.']],
+    [['P', 'Ni bon ni mauvais. On appelle ça un résultat très canadien.'], ['M', 'Ha ha ! Poli, raisonnable, et un peu indécis.']],
+    [['M', 'Ceux qui se sont trompés : regardez la réponse de référence, puis celle de votre voisin.'], ['P', 'Et si votre voisin s’est trompé aussi, regardez le mien.']]
   ],
   bad: [
     [['P', 'Bon. On ne va pas se mentir, ce n’était pas votre meilleure.'], ['M', 'Ce n’est pas un échec, c’est un apprentissage. On relira ce chapitre ensemble.']],
@@ -281,13 +307,17 @@ export const LINES = {
     [['P', 'Celle-là, même Hofstede l’aurait ratée. Enfin… peut-être pas.'], ['M', 'Ha ! Non, lui l’aurait réussie.']],
     [['P', 'Je constate que l’ethnocentrisme se porte bien dans cette salle.'], ['M', 'Ha ha ! C’est normal : c’est pour ça qu’on l’étudie.']],
     [['M', 'Pas de panique. Un conflit bien géré commence par reconnaître l’erreur.'], ['P', 'Je reconnais. Ce n’était pas fameux.']],
-    [['M', 'Pas grave : on essaie deux semaines, puis on ajuste. Comme dans notre présentation.'], ['P', 'Deux semaines ? Moi, je ne me souviens déjà plus de la question.']]
+    [['M', 'Pas grave : on essaie deux semaines, puis on ajuste. Comme dans notre présentation.'], ['P', 'Deux semaines ? Moi, je ne me souviens déjà plus de la question.']],
+    [['P', 'Hum. Je crois qu’on a trouvé la question piège sans le vouloir.'], ['M', 'Ha ! Elle n’était pas piège. Mais elle demandait de bien lire.']],
+    [['M', 'Beaucoup d’erreurs, et c’est normal : nos réflexes culturels sont forts.'], ['P', 'Les miens aussi. Je dis encore « tabernouche » en réunion.'], ['M', 'Ha ha ha ! Ça, ce n’est pas culturel, c’est toi.']],
+    [['P', 'Bon, on respire. Ce n’est qu’un jeu. Et une session complète.'], ['M', 'Ha ha ! Il est très rassurant, comme toujours.']]
   ],
   none: [
     [['P', 'Allô ? Il y a quelqu’un ? Réveillez-vous !'], ['M', 'Ha ! Le Wi-Fi a peut-être plus de retard que vous.']],
     [['M', 'Personne n’a répondu. Silence culturel, ou silence de fin de session ?'], ['P', 'Fin de session. Je reconnais l’odeur du café froid.']],
     [['P', 'Silence radio. Un vrai réflexe de culture à contexte fort.'], ['M', 'Ha ha ! Ou alors c’est le réseau. Essayons la suivante.']],
-    [['M', 'Personne ? Vérifiez votre connexion, on continue.'], ['P', 'Ou réveillez votre voisin. Gentiment.']]
+    [['M', 'Personne ? Vérifiez votre connexion, on continue.'], ['P', 'Ou réveillez votre voisin. Gentiment.']],
+    [['P', 'Personne ? Même pas une réponse au hasard ? Je suis déçu.'], ['M', 'Ha ! Le hasard, ce n’est pas une stratégie. Mais c’est mieux que rien.']]
   ],
   raceWin: [['P', 'Tabarouette, regardez-moi ça courir ! On se croirait aux Jeux olympiques.'], ['M', 'Ha ! C’est bien la première fois qu’on court vers le tableau dans mon cours.']],
   /* bilan de la fusion à l'aveugle (part des joueurs qui ont trouvé leur binôme : 70 % et plus, 35 % et plus, moins) */
@@ -297,7 +327,7 @@ export const LINES = {
   /* podium de fin de partie : les trois gagnants montent ensemble, un bravo, puis le mot de fin */
   podium: {
     start: [['N', 'Le podium !']],
-    cheer: [['P', 'Tabarouette, bravo à nos trois champions !']]
+    cheer: [['P', 'Tabarouette, bravo à nos trois champions !'], ['M', 'Ha ha ! Applaudissez-les bien fort !']]
   },
   /* bouton « Babillage » du projecteur : Philippe interrompt la classe (ou la personne qui parle) */
   babil: [['P', 'Babillage !']],
