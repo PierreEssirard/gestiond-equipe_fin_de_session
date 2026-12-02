@@ -294,13 +294,10 @@ export const LINES = {
   matchGreat: [['P', 'Tabarouette ! Vous avez fusionné mieux que Daimler et Chrysler en neuf ans.'], ['M', 'Ha ha ! Parce que vous avez écouté l’autre avant de le juger. C’est toute la leçon.']],
   matchMid: [['P', 'Tabarouette, la moitié de la fusion est faite. C’est déjà plus que Daimler-Chrysler.'], ['M', 'Ha ! Décoder la culture de l’autre, ça s’apprend. Et ça prend plus que soixante secondes.']],
   matchBad: [['P', 'Tabarouette… On dirait la première réunion entre Stuttgart et Detroit.'], ['M', 'Ha ha ! Exactement : sans décoder la culture de l’autre, la fusion échoue.']],
-  /* podium de fin de partie : annonce, roulement de tambour, troisième, deuxième, première place, félicitations */
+  /* podium de fin de partie : les trois gagnants montent ensemble, un bravo, puis le mot de fin */
   podium: {
-    start: [['N', 'Et maintenant, le podium !']],
-    third: [['N', 'En troisième place…']],
-    second: [['N', 'En deuxième place…']],
-    first: [['N', 'Et la première place revient à…']],
-    cheer: [['P', 'Tabarouette, quelle finale ! Bravo, bravo, bravo !'], ['M', 'Ha ha ! Bravo à nos trois champions, et merci à tous d’avoir joué.']]
+    start: [['N', 'Le podium !']],
+    cheer: [['P', 'Tabarouette, bravo à nos trois champions !']]
   },
   /* bouton « Babillage » du projecteur : Philippe interrompt la classe (ou la personne qui parle) */
   babil: [['P', 'Babillage !']],

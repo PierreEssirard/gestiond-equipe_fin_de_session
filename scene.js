@@ -546,7 +546,7 @@ export function createClassroom(canvas, opts = {}) {
   function addPerson(id, look, o = {}) {
     if (people.has(id)) return people.get(id);
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body); scene.add(root);
-    const a = { slot: people.size % 3, gs: Math.random() * 6.28, fast: !!(o.fast || o.me), id, look, root, body, x: o.x ?? 0, z: o.z ?? 0, yaw: o.yaw ?? 0, tyaw: o.yaw ?? 0, path: [], spd: o.spd || (1.25 + Math.random() * .2), sit: 0, sitting: false, walking: false, react: null, talk: 0, after: 'stand', faceYaw: null, bones: null, mixer: null, actions: null, cur: null };
+    const a = { slot: people.size % 3, gs: Math.random() * 6.28, fast: !!(o.fast || o.me), id, look, root, body, x: o.x ?? 0, z: o.z ?? 0, yaw: o.yaw ?? 0, tyaw: o.yaw ?? 0, path: [], spd: o.spd || (1.25 + Math.random() * .2), base: 0, sit: 0, sitting: false, walking: false, react: null, talk: 0, after: 'stand', faceYaw: null, bones: null, mixer: null, actions: null, cur: null };
     if (o.label) { a.label = labelSprite(o.label, o.color || '#fff'); a.label.visible = !labelsOff; root.add(a.label); }
     if (o.me) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .5, 48), new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide }));
@@ -579,6 +579,7 @@ export function createClassroom(canvas, opts = {}) {
   function moveTo(id, x, z, o = {}) {
     const a = people.get(id); if (!a) return;
     a.sitting = false; a.after = o.after || 'stand'; a.faceYaw = o.face ?? null; a.delay = o.delay || 0;
+    a.base = a.base || a.spd; a.spd = o.spd || a.base;   // o.spd : pas pressé (podium), sinon allure habituelle
     a.path = o.direct ? [{ x, z }] : route(a, { x, z });
     if (!a.path.length) { if (a.after === 'sit') { a.sitting = true; a.tyaw = Math.PI; } else if (a.faceYaw !== null) a.tyaw = a.faceYaw; }
   }

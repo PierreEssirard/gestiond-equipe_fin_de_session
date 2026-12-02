@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=32';
-import { connect } from './net.js?v=32';
-import { keyFor, spoken, NARR } from './voices.js?v=32';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=32';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=32';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=32';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=33';
+import { connect } from './net.js?v=33';
+import { keyFor, spoken, NARR } from './voices.js?v=33';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=33';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=33';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=33';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -350,10 +350,10 @@ function enter() {
     setCam('final'); const ts = teamStats(), w = ts[0].avg === ts[1].avg ? -1 : ts[0].avg > ts[1].avg ? 0 : 1;
     const fs = finalSpots([...avatars].map(([pid, a]) => ({ pid, team: a.team })));
     avatars.forEach((a, pid) => { const f = fs[pid]; R.moveTo(pid, f.x, f.z, { face: 0, delay: Math.random() }); });
-    setTimeout(() => { if (cur().k !== 'final') return; avatars.forEach((a, pid) => R.react(pid, w < 0 || a.team === w ? 'cheer' : 'sad', 6)); }, 3200);
+    setTimeout(() => { if (cur().k !== 'final') return; avatars.forEach((a, pid) => R.react(pid, w < 0 || a.team === w ? 'cheer' : 'sad', 6)); }, 1200);
     banner(w < 0 ? 'Égalité parfaite' : GAME.teams[w].name + ' gagne', `${ts[0].avg} – ${ts[1].avg} points en moyenne par joueur`);
     R.setScreen({ top: 'Résultat final', main: w < 0 ? 'Égalité : la fusion est réussie' : GAME.teams[w].name + ' remporte la partie', foot: 'Merci d’avoir joué · équipe Charlie' });
-    later(3200, () => { if (cur().k !== 'final') return; narrate(NARR.final(w, GAME.teams)); say(LINES.final); });
+    later(600, () => { if (cur().k !== 'final') return; narrate(NARR.final(w, GAME.teams)); say(LINES.final); });
   }
 }
 /* texte de l'écran de la salle pendant une question */
@@ -512,20 +512,17 @@ function enterPodium() {
   R.setScreen({ top: 'Le podium', main: 'Les trois meilleurs joueurs', foot: 'Merci d’avoir joué · équipe Charlie' });
   const alive = () => cur() === st && tok === sayTok;
   const sayW = async lines => { say(lines); await until(() => !saying && !sayQ.length && !babilOn, 15000); };
+  /* fin rapide : les trois gagnants montent ensemble tout de suite, confettis, un bravo, puis directement le mot de fin */
   (async () => {
-    await sleep(300); if (!alive()) return;
-    drum(); await sayW(LINES.podium.start); if (!alive()) return;
-    for (let i = top.length - 1; i >= 0; i--) {                     // troisième, deuxième, puis première place
-      const p = top[i], P = PODIUM[i];
-      await sayW(i === 0 ? LINES.podium.first : i === 1 ? LINES.podium.second : LINES.podium.third); if (!alive()) return;
-      S.podiumShown++; publish(); render();
-      banner(p.name, `${i + 1}${i ? 'e' : 're'} place · ${p.score} points`, i ? 2600 : 4500);
-      R.moveTo(p.id, P.x, PODIUM_Z, { face: 0 });
-      if (i) { await sleep(900); continue; }
-      await until(() => { const a = R.people.get(p.id); return !a || Math.hypot(a.x - P.x, a.z - PODIUM_Z) < .15; }, 9000); if (!alive()) return;
-      R.burst(); fanfare(); top.forEach(t => R.react(t.id, 'cheer', 6)); R.react('M', 'laugh', 3);
-      S.podiumDone = true; publish(); say(LINES.podium.cheer);
-    }
+    S.podiumShown = top.length; publish(); render();
+    banner(top.map((p, i) => `${i + 1}. ${p.name}`).join('   ·   ') || 'Le podium', top.length ? `${top[0].name} gagne avec ${top[0].score} points` : '', 6000);
+    top.forEach((p, i) => R.moveTo(p.id, PODIUM[i].x, PODIUM_Z, { face: 0, spd: 2.8 }));
+    drum(); say(LINES.podium.start);
+    await until(() => top.every((p, i) => { const a = R.people.get(p.id); return !a || Math.hypot(a.x - PODIUM[i].x, a.z - PODIUM_Z) < .15; }), 6000); if (!alive()) return;
+    R.burst(); fanfare(); top.forEach(t => R.react(t.id, 'cheer', 5)); R.react('M', 'laugh', 3);
+    S.podiumDone = true; publish();
+    await sayW(LINES.podium.cheer); if (!alive()) return;
+    await sleep(700); if (alive()) go(S.step + 1);
   })();
 }
 /* roulement de tambour (bruit filtré, de plus en plus fort) et petite fanfare, sur le projecteur */

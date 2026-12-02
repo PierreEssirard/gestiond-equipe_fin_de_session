@@ -138,7 +138,7 @@ test('activités : les cinq jeux, deux questions au plus chacun, le podium écla
   assert.deepEqual(GAME.acts.map(a => a.type), ['corners', 'line', 'standsit', 'race', 'corners']);
   const last = GAME.acts[GAME.acts.length - 1];
   assert.ok(last.podium && last.qs.every(q => q.mult === 2 && q.opts.length === 4), 'podium éclair : points doubles, quatre coins');
-  for (const k of ['start', 'third', 'second', 'first', 'cheer']) assert.ok(LINES.podium[k].length, 'réplique du podium : ' + k);
+  for (const k of ['start', 'cheer']) assert.ok(LINES.podium[k].length, 'réplique du podium : ' + k);
   for (const a of GAME.acts) assert.ok(a.qs.length >= 1 && a.qs.length <= 2, `${a.name} : ${a.qs.length} questions`);
 });
 test('téléphone : retard d’affichage adapté au réseau (300 ms au calme, plus si le wifi est irrégulier, 750 ms au plus)', () => {

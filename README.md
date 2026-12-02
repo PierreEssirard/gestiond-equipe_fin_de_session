@@ -142,7 +142,7 @@ de secours équivalent.
 | 2 | La ligne humaine | Score d'Hofstede de l'Allemagne en contrôle de l'incertitude (65, diapo 5) · Note de franchise de l'équipe Charlie à mi-session (56, diapo 19) | Curseur 0-100, l'avatar se place sur la ligne |
 | 3 | Vrai ou faux | Les dimensions d'Hofstede décrivent chaque personne (faux, diapo 5) · Modèle ethnocentrique : le siège diffuse ses méthodes (vrai, diapo 11) | Vrai = l'avatar se lève, faux = il reste assis |
 | 4 | La course au tableau | Situation 3 · Le partenaire souhaite construire la relation (Pierre-Louis, réf. A) · Situation 4 · Un message ambigu à distance (Malcom, réf. B) | Scène jouée par deux personnages, puis choix A, B ou C : l'avatar va dans la zone choisie, la première bonne réponse de chaque équipe court au tableau |
-| 5 | Le podium éclair | Méthode attribuée à Chrysler (diapo 16) · « Coopérer » selon Thomas–Kilmann (diapo 18) | Deux questions de 15 s à points doubles dans les quatre coins, puis les trois meilleurs joueurs montent sur le podium : roulement de tambour, annonce des places, confettis et fanfare. La fusion à l'aveugle reste dans `config.js` (`MATCH_ACT`), désactivée |
+| 5 | Le podium éclair | Méthode attribuée à Chrysler (diapo 16) · « Coopérer » selon Thomas–Kilmann (diapo 18) | Deux questions de 15 s à points doubles dans les quatre coins, puis les trois meilleurs montent ensemble sur le podium, confettis, et le mot de fin enchaîne tout seul |
 
 Pour chaque situation, le narrateur lit la situation et la question (après la scène, pour la course), puis les profs
 commentent pendant le vote. Au résultat, l'écran montre la réponse de référence, une ligne d'explication sous chaque
