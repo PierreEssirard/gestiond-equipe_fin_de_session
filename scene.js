@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -27,13 +26,15 @@ const AIS = [-6.95, -2.3, 2.3, 6.95], COR = ROWS.map(r => r + 1.18);
 const near = (a, v) => a.reduce((b, c) => Math.abs(c - v) < Math.abs(b - v) ? c : b);
 const inDesk = p => p.z > -3.05 && p.z < 4.35 && Math.abs(p.x) < 6.1;
 
+/* trajet par les allées. Pour s'asseoir (ou se lever), on passe par l'espace entre deux chaises puis on se glisse
+   de côté devant la sienne, au lieu de traverser son dossier. */
 export function route(f, t) {
   if (Math.hypot(t.x - f.x, t.z - f.z) < 0.05) return [];
   const pts = []; let cz = f.z;
-  if (inDesk(f)) { cz = near(COR, f.z + 0.3); pts.push({ x: f.x, z: cz }); }
   const ax = near(AIS, inDesk(t) ? t.x : (f.x + t.x) / 2);
+  if (inDesk(f)) { cz = near(COR, f.z + 0.3); const gx = f.x + (ax >= f.x ? .45 : -.45); pts.push({ x: gx, z: f.z }, { x: gx, z: cz }); }
   pts.push({ x: ax, z: cz });
-  if (inDesk(t)) { const tz = near(COR, t.z + 0.3); pts.push({ x: ax, z: tz }, { x: t.x, z: tz }, { x: t.x, z: t.z }); }
+  if (inDesk(t)) { const tz = near(COR, t.z + 0.3), gx = t.x + (ax >= t.x ? .45 : -.45); pts.push({ x: ax, z: tz }, { x: gx, z: tz }, { x: gx, z: t.z }, { x: t.x, z: t.z }); }
   else pts.push({ x: ax, z: t.z }, { x: t.x, z: t.z });
   return pts;
 }
@@ -47,7 +48,7 @@ export function createClassroom(canvas, opts = {}) {
 	vec3 s = pow( clamp( ACESFilmicToneMapping( color ), 0., 1. ), vec3( 1. / 2.2 ) );
 	s = mix( s, s * s * ( 3. - 2. * s ), .38 );
 	float l = dot( s, vec3( .2126, .7152, .0722 ) );
-	s = clamp( mix( vec3( l ), s, 1.16 ) + mix( vec3( -.018, .006, .03 ), vec3( .045, .016, -.03 ), smoothstep( .15, .85, l ) ), 0., 1. );
+	s = clamp( mix( vec3( l ), s, 1.08 ) + mix( vec3( -.009, .003, .015 ), vec3( .022, .008, -.015 ), smoothstep( .15, .85, l ) ), 0., 1. );
 	return pow( s, vec3( 2.2 ) );
 }`);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -94,7 +95,7 @@ export function createClassroom(canvas, opts = {}) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
   proc.add(new THREE.HemisphereLight('#a9c2df', '#6b5a48', 0.3));
   const SUNP = new THREE.Vector3(-16, 5.6, 7), SUNT = new THREE.Vector3(0, 0, 0.5);
-  const sun = new THREE.DirectionalLight('#ffc27a', 5.2);
+  const sun = new THREE.DirectionalLight('#ffd6a8', 5.2);
   sun.position.copy(SUNP); sun.target.position.copy(SUNT); scene.add(sun, sun.target);
   sun.castShadow = !LITE; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 11, bottom: -11, near: 2, far: 45 });
@@ -387,7 +388,67 @@ export function createClassroom(canvas, opts = {}) {
 #include <opaque_fragment>`);
   };
   const PROF_KEY = [() => 'prof-v2', () => 'prof-v1b'];
+  /* personnage en un minimum de pièces : tous ses maillages sont ramenés au repère d'un même squelette, puis fusionnés
+     par matériau (corps, yeux, dents, chaussures → un seul maillage ; mèches → un autre). Moins d'appels de dessin et,
+     surtout, UN seul squelette à calculer et à envoyer à la carte graphique par personnage (au lieu de 2 à 10) :
+     c'était le premier poste de calcul du processeur, sur ordinateur comme sur téléphone. */
+  const near6 = (a, b) => { const x = a.elements, y = b.elements; let m = 1; for (let i = 0; i < 16; i++) m = Math.max(m, Math.abs(y[i])); for (let i = 0; i < 16; i++) if (Math.abs(x[i] - y[i]) > 1e-4 * m) return false; return true; };
+  function floatGeo(src, keep) {          // copie en flottants (les fichiers sont quantifiés : entiers normalisés)
+    const g = new THREE.BufferGeometry();
+    for (const k of keep) {
+      const at = src.attributes[k], n = at.count, s = at.itemSize, get = [at.getX, at.getY, at.getZ, at.getW];
+      const arr = k === 'skinIndex' ? new Uint16Array(n * s) : new Float32Array(n * s);
+      for (let i = 0; i < n; i++) for (let c = 0; c < s; c++) arr[i * s + c] = get[c].call(at, i);
+      g.setAttribute(k, new THREE.BufferAttribute(arr, s));
+    }
+    if (src.index) g.setIndex(Array.from(src.index.array));
+    return g;
+  }
+  function unifyChar(root) {
+    const list = []; root.traverse(n => { if (n.isSkinnedMesh && !Array.isArray(n.material) && !n.geometry.morphAttributes.position) list.push(n); });
+    if (list.length < 2) return;
+    const ref = list.reduce((a, b) => b.geometry.attributes.position.count > a.geometry.attributes.position.count ? b : a);
+    const S = ref.skeleton, idx = new Map(S.bones.map((b, i) => [b, i])), bindRi = ref.bindMatrix.clone().invert();
+    const keys = list.map(n => Object.keys(n.geometry.attributes)).reduce((a, b) => a.filter(k => b.includes(k)));
+    if (!['position', 'normal', 'uv', 'skinIndex', 'skinWeight'].every(k => keys.includes(k))) return;
+    const ok = [], t = new THREE.Matrix4();
+    for (const n of list) {
+      const map = n.skeleton.bones.map(b => idx.has(b) ? idx.get(b) : -1);
+      if (map.includes(-1)) continue;
+      const D = S.boneInverses[map[0]].clone().invert().multiply(n.skeleton.boneInverses[0]);
+      if (!map.every((j, i) => near6(t.multiplyMatrices(S.boneInverses[j], D), n.skeleton.boneInverses[i]))) continue;
+      const g = floatGeo(n.geometry, keys);
+      g.applyMatrix4(bindRi.clone().multiply(D).multiply(n.bindMatrix));
+      const si = g.attributes.skinIndex.array; for (let i = 0; i < si.length; i++) si[i] = map[si[i]];
+      n.geometry = g; n.bind(S, ref.bindMatrix); ok.push(n);
+    }
+    const byMat = new Map(); ok.forEach(n => { if (!byMat.has(n.material)) byMat.set(n.material, []); byMat.get(n.material).push(n); });
+    byMat.forEach(ms => {
+      if (ms.length < 2) return;
+      const geo = mergeGeometries(ms.map(n => n.geometry), false); if (!geo) return;
+      const a = ms[0], m = new THREE.SkinnedMesh(geo, a.material); m.name = a.name;
+      a.parent.add(m); m.bind(S, ref.bindMatrix); ms.forEach(n => n.parent.remove(n));
+    });
+  }
+  /* copie d'un personnage : tous ses maillages gardent UN squelette commun (la copie standard en crée un par maillage) */
+  function cloneChar(src) {
+    const c = src.clone(), lookup = new Map(), sks = new Map();
+    const walk = (a, b) => { lookup.set(a, b); for (let i = 0; i < a.children.length; i++) walk(a.children[i], b.children[i]); };
+    walk(src, c);
+    src.traverse(s => {
+      if (!s.isSkinnedMesh) return;
+      let sk = sks.get(s.skeleton);
+      if (!sk) { sk = s.skeleton.clone(); sk.bones = s.skeleton.bones.map(b => lookup.get(b)); sks.set(s.skeleton, sk); }
+      lookup.get(s).bind(sk, s.bindMatrix);
+    });
+    return c;
+  }
   const loadModel = name => modelCache[name] || (modelCache[name] = track(loader.loadAsync(base + name + '.glb' + BUST)).then(g => {
+    try { unifyChar(g.scene); } catch (e) { console.warn('fusion des maillages', name, e); }
+    /* sphère englobante calculée une fois par modèle (pose de référence, élargie pour les poses assis, debout, bras levés) :
+       chaque copie en hérite, au lieu de recalculer tous ses sommets animés à sa première image (à-coup à l'arrivée d'un joueur) */
+    g.scene.updateMatrixWorld(true);
+    g.scene.traverse(n => { if (n.isSkinnedMesh) { n.computeBoundingSphere(); n.boundingSphere.radius *= 1.35; } });
     g.scene.traverse(n => { if (n.isMesh) { const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(m => { [m.map, m.normalMap].forEach(t => { if (t) t.anisotropy = Math.min(LITE ? 4 : 8, renderer.capabilities.getMaxAnisotropy()); });   /* visages nets même de biais */
       if (/^acc_/.test(m.name)) return;   /* bijoux : matériaux d'origine (nacre, argent) */
       m.metalness = 0; m.metalnessMap = null;
@@ -405,7 +466,9 @@ export function createClassroom(canvas, opts = {}) {
   /* tenues des étudiants : textures de variante (assets/var), chargées une fois, décodées hors du fil principal */
   const varBase = opts.varAssets || base + 'var/', varTex = {}, varMats = new Map();
   const loadVar = name => varTex[name] || (varTex[name] = track(new THREE.TextureLoader().loadAsync(varBase + name + (LITE ? '_m' : '') + '.webp' + BUST)).then(async t => {
-    try { if (t.image && t.image.decode) await t.image.decode(); } catch (e) { }
+    /* décodage en avance, mais jamais bloquant : dans un onglet ou une appli en arrière-plan, decode() n'aboutit pas
+       (la salle restait alors indéfiniment « en chargement ») */
+    try { if (t.image && t.image.decode && !document.hidden) await Promise.race([t.image.decode(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
     t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(LITE ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
     try { renderer.initTexture(t); } catch (e) { }                // envoyée à la carte graphique tout de suite, pas en pleine image
     return t;
@@ -507,15 +570,18 @@ export function createClassroom(canvas, opts = {}) {
     for (const p of Object.values(varTex)) { const t = await p.catch(() => null); if (t) up(t); }
     const stage = new THREE.Group(), dir = new THREE.Vector3(); camera.updateMatrixWorld(); camera.getWorldDirection(dir);
     ms.forEach((g, i) => {
-      const c = cloneSkinned(g.scene); c.traverse(n => { if (n.isMesh) { n.castShadow = !LITE; n.receiveShadow = true; n.frustumCulled = false; } });
+      const c = cloneChar(g.scene); c.traverse(n => { if (n.isMesh) { n.castShadow = !LITE; n.receiveShadow = true; n.frustumCulled = false; } });
       c.position.copy(camera.position).addScaledVector(dir, 4).add(new THREE.Vector3((i - ms.length / 2) * .45, -1.4, 0)); stage.add(c);
     });
     const lab = labelSprite('·', '#fff'); stage.add(lab);
     const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .5, 8), new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide })); stage.add(ring);
-    const dsc = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .7, depthWrite: false })); stage.add(dsc);
-    lab.position.copy(camera.position).addScaledVector(dir, 4); ring.position.copy(lab.position); dsc.position.copy(lab.position);
+    lab.position.copy(camera.position).addScaledVector(dir, 4); ring.position.copy(lab.position);
     scene.add(stage);
-    try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { }
+    /* compilation des shaders en parallèle quand le navigateur le permet ; attente bornée (jamais de blocage) */
+    try {
+      const mats = renderer.compile(scene, camera), t0 = performance.now();
+      await new Promise(res => { const chk = () => { mats.forEach(m => { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); }); if (!mats.size || performance.now() - t0 > 60000) res(); else setTimeout(chk, 16); }; chk(); });
+    } catch (e) { }
     renderer.shadowMap.needsUpdate = true;
     try { if (dof) { dof.enabled = true; dof.uniforms.aperture.value = 8; } if (composer && hq) composer.render(0); else renderer.render(scene, camera); } catch (e) { }
     if (dof) { dof.enabled = false; dof.uniforms.aperture.value = 0; }
@@ -542,23 +608,37 @@ export function createClassroom(canvas, opts = {}) {
     const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.5)'); gr.addColorStop(.45, 'rgba(0,0,0,.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false });
-  })(), blobGeo = new THREE.PlaneGeometry(.8, .8);
+  })(), blobGeo = new THREE.PlaneGeometry(.8, .8).rotateX(-Math.PI / 2);
+  /* ombres de contact et pastilles d'équipe : deux dessins pour toute la classe (au lieu de deux par personne) */
+  const MAXP = 96, m4 = new THREE.Matrix4();
+  const blobs = new THREE.InstancedMesh(blobGeo, blobMat, MAXP); blobs.renderOrder = 1; blobs.frustumCulled = false; blobs.count = 0; scene.add(blobs);
+  const discs = new THREE.InstancedMesh(discGeo.clone().rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: .7, depthWrite: false }), MAXP);
+  discs.frustumCulled = false; discs.setColorAt(0, new THREE.Color('#fff')); discs.count = 0; scene.add(discs);
+  function stepMarks() {
+    let nb = 0, nd = 0;
+    for (const a of people.values()) {
+      if (!a.root.visible || nb >= MAXP) continue;
+      const y = a.lift || 0, bs = 1 - (a.hopY || 0) * 1.6;
+      blobs.setMatrixAt(nb++, m4.makeScale(bs, 1, bs).setPosition(a.x, .006 + y, a.z));
+      if (a.discColor) { discs.setMatrixAt(nd, m4.makeTranslation(a.x, .015 + y, a.z)); discs.setColorAt(nd++, a.discColor); }
+    }
+    blobs.count = nb; discs.count = nd; blobs.instanceMatrix.needsUpdate = true; discs.instanceMatrix.needsUpdate = true; if (discs.instanceColor) discs.instanceColor.needsUpdate = true;
+  }
   function addPerson(id, look, o = {}) {
     if (people.has(id)) return people.get(id);
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body); scene.add(root);
     const a = { slot: people.size % 3, gs: Math.random() * 6.28, fast: !!(o.fast || o.me), id, look, root, body, x: o.x ?? 0, z: o.z ?? 0, yaw: o.yaw ?? 0, tyaw: o.yaw ?? 0, path: [], spd: o.spd || (1.25 + Math.random() * .2), base: 0, sit: 0, sitting: false, walking: false, react: null, talk: 0, after: 'stand', faceYaw: null, bones: null, mixer: null, actions: null, cur: null };
-    if (o.label) { a.label = labelSprite(o.label, o.color || '#fff'); a.label.visible = !labelsOff; root.add(a.label); }
+    if (o.label) { a.label = labelSprite(o.label, o.color || '#fff'); a.label.visible = false; a.labelA = 0; root.add(a.label); }
     if (o.me) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .5, 48), new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = .02; ring.renderOrder = 4; root.add(ring); a.ring = ring;
       const arrow = new THREE.Mesh(new THREE.ConeGeometry(.11, .22, 4), new THREE.MeshBasicMaterial({ color: '#ffd34d' }));
       arrow.rotation.x = Math.PI; arrow.position.y = 2.25; root.add(arrow); a.arrow = arrow;
     }
-    { const bl = new THREE.Mesh(blobGeo, blobMat); bl.rotation.x = -Math.PI / 2; bl.position.y = .006; bl.renderOrder = 1; root.add(bl); a.blob = bl; }
-    if (o.color) { const d = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({ color: o.color, transparent: true, opacity: .7, depthWrite: false })); d.rotation.x = -Math.PI / 2; d.position.y = .015; root.add(d); a.disc = d; }
+    if (o.color) a.discColor = new THREE.Color(o.color);
     Promise.all([loadModel(look.model || 'kate'), look.variant ? loadVar(look.variant).catch(() => null) : null, look.hair ? loadVar(look.hair).catch(() => null) : null, ready]).then(([g, vt, ht]) => {
       if (!people.has(id) || people.get(id) !== a) return;
-      const m = cloneSkinned(g.scene); m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; if (n.geometry) { n.geometry.computeBoundingSphere(); n.geometry.boundingSphere.radius *= 1.4; }
+      const m = cloneChar(g.scene); m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true;
         if (vt && /_body$/.test(n.material.name)) n.material = varMat(n.material, vt);
         if (ht && /_hair$/.test(n.material.name)) n.material = varMat(n.material, ht); } });
       if (look.scale) m.scale.setScalar(look.scale);
@@ -593,6 +673,7 @@ export function createClassroom(canvas, opts = {}) {
 
   const lerp = (a, b, k) => a + (b - a) * k;
   const qx = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
+  const rotB = (B, n, ax, ang) => { const b = B[n]; if (b && ang) b.quaternion.multiply(qx.setFromAxisAngle(ax, ang)); };
   /* marionnette : le téléphone ne simule rien, il affiche l'état publié par le projecteur */
   function drive(id, s) {
     const a = people.get(id); if (!a) return;
@@ -606,13 +687,18 @@ export function createClassroom(canvas, opts = {}) {
     if (s.v > .3) a.spd = Math.min(2.2, s.v);
   }
   let speaker = null;                   // personnage qui parle (les autres le regardent)
+  /* façons de s'asseoir : bras (flexion vers l'avant), écart des bras, coudes, buste */
+  const SEAT_POSES = [{ ax: -.7, az: 0, fa: 1.2, lean: .05 }, { ax: -.6, az: .04, fa: 1.38, lean: .09 }, { ax: -.78, az: -.03, fa: 1.05, lean: .02 }, { ax: -.3, az: .05, fa: .72, lean: -.03 }];
   function animate(a, dt) {
     if (a.puppet) { }
     else if (a.delay > 0) a.delay -= dt;
     else if (a.path.length) {
-      const t = a.path[0], dx = t.x - a.x, dz = t.z - a.z, d = Math.hypot(dx, dz), st = a.spd * dt;
-      if (d <= st) { a.x = t.x; a.z = t.z; a.path.shift(); if (!a.path.length) { a.walking = false; if (a.after === 'sit') { a.sitting = true; a.tyaw = Math.PI; } else if (a.faceYaw !== null) a.tyaw = a.faceYaw; } }
-      else { a.x += dx / d * st; a.z += dz / d * st; a.walking = true; a.tyaw = Math.atan2(dx, dz); }
+      const slow = a.slow ?? 1, t = a.path[0], dx = t.x - a.x, dz = t.z - a.z, d = Math.hypot(dx, dz), st = a.spd * dt * slow;
+      if (d <= Math.max(st, .004)) { a.x = t.x; a.z = t.z; a.path.shift(); if (!a.path.length) { a.walking = false; if (a.after === 'sit') { a.sitting = true; a.tyaw = Math.PI; } else if (a.faceYaw !== null) a.tyaw = a.faceYaw; } }
+      else {
+        a.x += dx / d * st; a.z += dz / d * st; a.walking = slow > .12; a.tyaw = Math.atan2(dx, dz);
+        if (a.px || a.pz) { const pl = Math.min(1, Math.hypot(a.px, a.pz)), n = pl / (Math.hypot(a.px, a.pz) || 1); a.x += a.px * n * dt * .8; a.z += a.pz * n * dt * .8; }   // écart de côté
+      }
     } else a.walking = false;
     if (!a.puppet) { let dy = a.tyaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += dy * Math.min(1, dt * 7); }
     a.sit = lerp(a.sit, a.sitting ? 1 : 0, Math.min(1, dt * 5));
@@ -623,15 +709,12 @@ export function createClassroom(canvas, opts = {}) {
     a.root.position.set(a.x, -0.46 * a.sit + hop + a.lift, a.z); a.root.rotation.y = a.yaw;
     if (a.label) a.label.position.y = a.arrow ? 2.55 : 1.98;
     if (a.ring) { const k = 1 + Math.sin(T * 4) * .08; a.ring.scale.set(k, k, 1); a.arrow.position.y = 2.25 - .46 * a.sit + Math.sin(T * 3) * .06; a.arrow.rotation.y = T * 1.5; if (a.label) a.label.position.y = 2.55 - .46 * a.sit; }
-    if (a.disc) a.disc.position.y = .015 + .46 * a.sit;
-    if (a.blob) { a.blob.position.y = .006 + .46 * a.sit - hop; const bs = 1 - hop * 1.6; a.blob.scale.set(bs, bs, 1); }
-    if (a.disc) a.disc.position.y -= hop;
     if (a.ring) a.ring.position.y = .02 - hop;
     if (!a.mixer) return;
     const r = a.react && a.react.until > T ? a.react.kind : null;
     const want = a.walking ? 'walk' : r === 'cheer' && a.sit < .5 ? 'cheer' : r === 'sad' ? 'sad' : 'idle';
     if (want !== a.cur) { const n = a.actions[want], o = a.actions[a.cur]; n.reset().play(); if (o) n.crossFadeFrom(o, .35, false); a.cur = want; }
-    a.actions.walk.timeScale = a.spd / 1.3;
+    a.actions.walk.timeScale = a.spd * Math.max(.45, a.puppet ? 1 : (a.slow ?? 1)) / 1.3;   // pas au rythme de l'avance (pieds qui ne glissent pas)
     a.acc = (a.acc || 0) + dt;
     if (!a.fast && !a.walking) {
       sph.center.set(a.x, .9, a.z);
@@ -654,17 +737,29 @@ export function createClassroom(canvas, opts = {}) {
     }
     if (a.sit > .01) {
       const k = a.sit;
-      ['LeftUpLeg', 'RightUpLeg'].forEach(n => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, 1.45 * k)));
-      ['LeftLeg', 'RightLeg'].forEach(n => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, -1.45 * k)));
-      if (r === 'cheer') ['LeftArm', 'RightArm'].forEach((n, i) => B[n] && B[n].quaternion.multiply(qx.setFromAxisAngle(AX, -1.2 - (.5 - .5 * Math.cos(T * 6 + i * 1.3)) * .5)));
+      rotB(B, 'LeftUpLeg', AX, 1.45 * k); rotB(B, 'RightUpLeg', AX, 1.45 * k); rotB(B, 'LeftLeg', AX, -1.45 * k); rotB(B, 'RightLeg', AX, -1.45 * k);
+      if (r === 'cheer') ['LeftArm', 'RightArm'].forEach((n, i) => rotB(B, n, AX, -1.2 - (.5 - .5 * Math.cos(T * 6 + i * 1.3)) * .5));
     }
-    if ((a.id === 'P' || a.id === 'M') && !(a.jumpUntil > T) && r !== 'cheer' && a.sit < .5) {   // profs : bras relâchés le long du corps (posture plus naturelle)
-      if (B.LeftArm) B.LeftArm.quaternion.multiply(qx.setFromAxisAngle(AZ, .16));
-      if (B.RightArm) B.RightArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -.16));
-      const br = Math.sin(T * 1.55 + (a.id === 'P' ? 0 : 1.7));      // respiration et coudes souples : jamais figés comme un mannequin
-      if (B.Spine2) B.Spine2.quaternion.multiply(qx.setFromAxisAngle(AX, br * .012));
-      if (B.LeftForeArm) B.LeftForeArm.quaternion.multiply(qx.setFromAxisAngle(AZ, .2 + br * .02));
-      if (B.RightForeArm) B.RightForeArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -.24 - br * .02));
+    /* assis : avant-bras posés sur la table (ou mains sur les genoux), buste un peu penché ; chacun a sa façon de s'asseoir
+       et bouge un peu de temps en temps. Debout : épaules ouvertes, bras le long du corps, coudes souples (pas de
+       « mains jointes devant soi » de mannequin). Tout se fond en douceur d'une posture à l'autre. */
+    const still = !a.walking && r !== 'cheer' && !(a.jumpUntil > T);
+    a.deskW = lerp(a.deskW || 0, still && a.sitting ? 1 : 0, Math.min(1, udt * 2.5));
+    a.standW = lerp(a.standW || 0, still && !a.sitting && a.sit < .2 ? 1 : 0, Math.min(1, udt * 2.5));
+    const br = Math.sin(T * 1.55 + a.gs);                         // respiration
+    if (a.deskW > .01) {
+      const P = SEAT_POSES[a.ptype ?? (a.ptype = Math.floor(a.gs / 6.2832 * SEAT_POSES.length) % SEAT_POSES.length)], w = a.deskW * Math.min(1, a.sit * 1.25);
+      const sway = Math.sin(T * .27 + a.gs * 3) * .5 + Math.sin(T * .11 + a.gs) * .5;   // on se penche un peu, on se redresse
+      rotB(B, 'Spine', AX, (P.lean + sway * .035 + br * .008) * w);
+      rotB(B, 'LeftArm', AX, (P.ax + sway * .05) * w); rotB(B, 'RightArm', AX, (P.ax + sway * .05) * w);
+      rotB(B, 'LeftArm', AZ, P.az * w); rotB(B, 'RightArm', AZ, -P.az * w);
+      rotB(B, 'LeftForeArm', AZ, (P.fa - sway * .06) * w); rotB(B, 'RightForeArm', AZ, -(P.fa - sway * .06) * w);
+    }
+    if (a.standW > .01) {
+      const w = a.standW;
+      rotB(B, 'Spine2', AX, (-.06 + br * .012) * w); rotB(B, 'Neck', AX, -.05 * w);
+      rotB(B, 'LeftArm', AZ, -.12 * w); rotB(B, 'RightArm', AZ, .12 * w); rotB(B, 'LeftArm', AX, .1 * w); rotB(B, 'RightArm', AX, .1 * w);
+      rotB(B, 'LeftForeArm', AZ, (.08 + br * .02) * w); rotB(B, 'RightForeArm', AZ, -(.08 + br * .02) * w);
     }
     if (a.jumpUntil > T) {                    // saut de joie : bras en V au-dessus de la tête, jambes qui amortissent
       const k0 = Math.min(1, (T - a.jumpT0) / .2, (a.jumpUntil - T) / .35), k = k0 * k0 * (3 - 2 * k0), land = (1 - Math.min(1, hop / .07)) * k;
@@ -713,6 +808,68 @@ export function createClassroom(canvas, opts = {}) {
     }
   }
 
+  /* foule : personne ne traverse personne. Derrière quelqu'un qui avance dans le même sens, on ralentit (file d'attente,
+     un demi-mètre d'écart) ; tout près d'un autre, on s'écarte un peu de côté, comme dans un vrai couloir. */
+  function crowd() {
+    const arr = []; for (const a of people.values()) if (a.root.visible && !a.puppet) arr.push(a);
+    for (const a of arr) {
+      a.slow = 1; a.px = 0; a.pz = 0;
+      if (!a.path.length || a.delay > 0) { a.queued = 0; continue; }
+      const t = a.path[0]; let dx = t.x - a.x, dz = t.z - a.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+      for (const b of arr) {
+        if (b === a) continue;
+        const rx = b.x - a.x, rz = b.z - a.z, r = Math.hypot(rx, rz);
+        if (r > 1.2 || r < 1e-4) continue;
+        const ahead = rx * dx + rz * dz, side = rz * dx - rx * dz;
+        if (ahead > 0 && Math.abs(side) < .45 && b.path.length && !(b.delay > 0)) {
+          const bt = b.path[0], bl = Math.hypot(bt.x - b.x, bt.z - b.z) || 1, cs = ((bt.x - b.x) * dx + (bt.z - b.z) * dz) / bl;
+          /* même sens : on suit à distance ; chemins qui se rejoignent : le moins prioritaire cède le passage ;
+             face à face : chacun s'écarte de son côté */
+          const meet = Math.hypot(bt.x - t.x, bt.z - t.z) < .35;           // même point de passage (espace entre deux chaises)
+          if ((cs > .5 || ((cs > -.5 || meet) && a.gs < b.gs)) && (a.queued || 0) < 3) a.slow = Math.min(a.slow, Math.max(0, Math.min(1, (ahead - .55) / .45)));
+          else if (cs <= -.5) { const k = Math.max(0, 1 - r / 1.2) * .9, s2 = side >= 0 ? -1 : 1; a.px += -dz * s2 * k; a.pz += dx * s2 * k; }
+        }
+        if (r < .62 && b.sit < .5) { const k = (.62 - r) / .62 * 1.4; a.px -= rx / r * k; a.pz -= rz / r * k; }
+        /* on arrive à sa place et quelqu'un s'y tient déjà : on s'arrête juste à côté (pas dans la personne) */
+        if (a.path.length === 1 && !b.path.length && b.sit < .5 && ahead > 0 && ahead < .55 && Math.abs(side) < .4) { a.path = []; a.walking = false; if (a.faceYaw !== null) a.tyaw = a.faceYaw; break; }
+      }
+      a.queued = a.slow < .3 ? (a.queued || 0) + 1 / 60 : 0;   // jamais bloqué plus de 3 s
+    }
+    /* debout à l'arrêt trop près d'un autre (coins, ligne) : on fait un petit pas de côté pour lui laisser de la place */
+    if ((crowdN = (crowdN + 1) % 20)) return;
+    for (const a of arr) {
+      if (a.path.length || a.sitting || a.sit > .1 || a.delay > 0 || a.fast) continue;
+      let px = 0, pz = 0, n = 0;
+      for (const b of arr) { if (b === a || b.sit > .1) continue; const rx = a.x - b.x, rz = a.z - b.z, r = Math.hypot(rx, rz); if (r < .5) { const k = r > 1e-3 ? 1 / r : 0; px += (rx || .1) * k; pz += (rz || .1) * k; n++; } }
+      if (!n) continue;
+      const l = Math.hypot(px, pz) || 1, x = Math.max(-7.3, Math.min(7.3, a.x + px / l * .32)), z = Math.max(-5.9, Math.min(6.0, a.z + pz / l * .32));
+      if (inDesk({ x, z })) continue;
+      a.path = [{ x, z }]; a.after = 'stand'; a.faceYaw = a.faceYaw ?? a.yaw;
+    }
+  }
+  let crowdN = 0;
+  /* étiquettes des prénoms : jamais les unes sur les autres. Sa propre étiquette et celle de qui parle d'abord,
+     puis les plus proches de la caméra ; une étiquette qui en chevaucherait une autre s'efface en douceur. */
+  const placed = [];
+  function declutter(dt) {
+    const list = [], k = 1 - Math.exp(-dt * 9), P = camera.projectionMatrix.elements, W = VW, H = VH;
+    for (const a of people.values()) {
+      if (!a.label) continue;
+      if (!a.root.visible || (labelsOff && !a.ring) || !a.shown) { a.labelA = 0; a.label.visible = false; continue; }
+      v3.set(a.x, a.root.position.y + a.label.position.y, a.z);
+      const dist = v3.distanceTo(camera.position); v3.project(camera);
+      if (v3.z > 1 || Math.abs(v3.x) > 1.2 || Math.abs(v3.y) > 1.2) { a.labelA = 0; a.label.visible = false; continue; }
+      const hw = .25 * a.label.scale.x * P[0] * W + 3, hh = .25 * a.label.scale.y * P[5] * H + 2;   // demi-taille à l'écran (étiquette de taille fixe)
+      list.push({ a, x: (v3.x + 1) * W / 2, y: (1 - v3.y) * H / 2, hw, hh, pri: a.ring ? -1e9 : a === speaker ? -1e8 : dist });
+    }
+    list.sort((p, q) => p.pri - q.pri); placed.length = 0;
+    for (const L of list) {
+      const free = !placed.some(o => Math.abs(o.x - L.x) < o.hw + L.hw && Math.abs(o.y - L.y) < o.hh + L.hh);
+      if (free) placed.push(L);
+      const a = L.a; a.labelA += ((free ? 1 : 0) - a.labelA) * k;
+      a.label.material.opacity = a.labelA; a.label.visible = a.labelA > .02;
+    }
+  }
   /* ---------- caméra ---------- */
   const CAMS = {
     wide: [[7.2, 2.85, 6.2], [-1.6, .25, -2.6]],
@@ -747,7 +904,15 @@ export function createClassroom(canvas, opts = {}) {
   let composer = null, gtao = null, grade = null, bloom = null, dof = null, hq = true;
   /* valeurs invalides (NaN, infini) : un seul pixel fautif (normale dégénérée, reflet trop intense) serait étalé par le halo
      sur tout l'écran et donnerait un écran noir pendant quelques images. On les neutralise à l'entrée du halo et en sortie. */
-  const SANE = 'vec3 sane( vec3 c ) { return ( any( isnan( c ) ) || any( isinf( c ) ) ) ? vec3( 0. ) : c; }\n';
+  /* test sur les bits (exposant à 255 = infini ou NaN) : le compilateur Direct3D de Windows supprime isnan()/isinf() */
+  const SANE = `#if __VERSION__ >= 300
+  vec3 sane( vec3 c ) { uvec3 e = floatBitsToUint( c ) & 0x7f800000u; return ( e.x == 0x7f800000u || e.y == 0x7f800000u || e.z == 0x7f800000u ) ? vec3( 0. ) : c; }
+  #define TEX0( t, uv ) textureLod( t, uv, 0. )
+#else
+  vec3 sane( vec3 c ) { return ( any( isnan( c ) ) || any( isinf( c ) ) ) ? vec3( 0. ) : c; }
+  #define TEX0( t, uv ) texture2D( t, uv )
+#endif
+`;
   if (!LITE) try {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(800, 450, { type: THREE.HalfFloatType, samples: BASE_PR > 1.2 ? 2 : 4 })); composer.addPass(new RenderPass(scene, camera));
     {
@@ -767,7 +932,7 @@ export function createClassroom(canvas, opts = {}) {
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform sampler2D tDiffuse, tDepth; uniform vec2 res; uniform float near, far, focus, aperture, maxCoc; varying vec2 vUv;
         ${SANE}
-        float viewZ(vec2 uv) { float d = texture2D(tDepth, uv).x; return near * far / (far - d * (far - near)); }
+        float viewZ(vec2 uv) { float d = TEX0(tDepth, uv).x; return near * far / (far - d * (far - near)); }
         float coc(float z) { return clamp(aperture * (z - focus) / z, -maxCoc, maxCoc) * res.y / 1080.; }
         void main() {
           vec3 c0 = sane(texture2D(tDiffuse, vUv).rgb); float z0 = viewZ(vUv), r0 = abs(coc(z0));
@@ -779,7 +944,7 @@ export function createClassroom(canvas, opts = {}) {
             float zs = viewZ(uv), rs = abs(coc(zs));
             float w = smoothstep(r - 1., r + .5, rs);              // un point net (le personnage) ne bave pas sur le fond flou
             if (zs > z0 + .05) w *= smoothstep(r - 1., r + .5, r0);  // fond derrière : jamais plus flou que ce pixel
-            acc += vec4(sane(texture2D(tDiffuse, uv).rgb) * w, w);
+            acc += vec4(sane(TEX0(tDiffuse, uv).rgb) * w, w);
           }
           gl_FragColor = vec4(acc.rgb / acc.a, 1.);
         }`
@@ -800,8 +965,8 @@ export function createClassroom(canvas, opts = {}) {
           c = clamp(c + (c - nb * .25) * sharp, 0., 1.);
           c = mix(c, c * c * (3. - 2. * c), .38);
           float l = dot(c, vec3(.2126, .7152, .0722));
-          c = mix(vec3(l), c, 1.16);
-          c += mix(vec3(-.018, .006, .03), vec3(.045, .016, -.03), smoothstep(.15, .85, l));
+          c = mix(vec3(l), c, 1.08);
+          c += mix(vec3(-.009, .003, .015), vec3(.022, .008, -.015), smoothstep(.15, .85, l));
           c *= mix(1., smoothstep(1.05, .3, length(d) * 1.3), .5);
           c += (rand(vUv * res + fract(time) * 91.) - .5) * .018;
           gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
@@ -829,7 +994,7 @@ export function createClassroom(canvas, opts = {}) {
     renderer.info.reset(); T += dt;
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     speaker = null; for (const a of people.values()) if (a.talk > T && a.root.visible) { speaker = a; break; }
-    people.forEach(a => animate(a, dt)); stepConfetti(dt);
+    crowd(); people.forEach(a => animate(a, dt)); stepConfetti(dt); stepMarks();
     if (camKey === 'follow') {
       const a = people.get(fol.id);
       if (a && fol.mode === 'face') {        // gros plan de face, assez large pour voir les bras levés
@@ -851,8 +1016,8 @@ export function createClassroom(canvas, opts = {}) {
     camera.position.copy(camPos); camera.position.x += Math.sin(T * .9) * .012 + Math.sin(T * 2.3) * .004; camera.position.y += Math.sin(T * 1.3) * .01;
     camera.lookAt(camLook);
     /* gros plans (scène, profs, visage) : pas d'étiquettes de prénoms qui flottent et se chevauchent au fond de l'image */
-    const off = camKey === 'scene' || camKey === 'profs' || (camKey === 'follow' && fol.mode === 'face');
-    if (off !== labelsOff) { labelsOff = off; people.forEach(a => { if (a.label && !a.ring) a.label.visible = !off; }); }
+    labelsOff = camKey === 'scene' || camKey === 'profs' || (camKey === 'follow' && fol.mode === 'face');
+    camera.updateMatrixWorld(); declutter(dt);
     if (grade) grade.uniforms.time.value = T;
     if (dof) {
       let ap = 0, fz = dofFocus;

@@ -17,6 +17,7 @@ L'écran du projecteur montre une salle de classe en 3D. Les élèves scannent u
 | `database.rules.json` | Règles de sécurité Firebase à coller dans la console |
 | `voices.js` | Textes parlés (narrateur, profs) partagés entre le jeu et le script de voix |
 | `tools/generer-voix.mjs` | Génère les voix ElevenLabs dans `voix/` (à lancer sur votre ordinateur) |
+| `tools/bench3d.html` | Banc d'essai de la fluidité 3D sur l'appareil qui l'ouvre (`?m=phone` : rendu téléphone, `?n=26` : nombre d'étudiants) |
 | `avatars.js` | Avatar de chaque joueur : homme ou femme selon le prénom, tenue la moins portée de la classe |
 | `prenoms.js` | Genre le plus probable d'un prénom (généré depuis le fichier des prénoms de l'INSEE) |
 

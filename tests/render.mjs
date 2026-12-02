@@ -1,7 +1,7 @@
 // Tests du rendu 3D : pas d'écran noir (toutes les caméras, valeurs invalides, perte du contexte WebGL,
 // redimensionnement), téléphone léger (une passe, pas d'ombres temps réel, budget de dessin), décor de secours.
 // Lancer : npm run e2e:rendu
-import { check, wait, page, errors, finish, join } from './harness.mjs';
+import { check, wait, page, errors, finish, join, ctx, BASE } from './harness.mjs';
 
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
@@ -108,6 +108,31 @@ try {
     if (m !== n) throw new Error(`${m - n} programmes compilés à l’arrivée des joueurs`);
   });
 
+  await check('un seul squelette par personnage et peu d’appels de dessin (fluidité : processeur et carte graphique)', async () => {
+    const r = await host.evaluate(() => {
+      const R = __host.R; R.cam('wide', true); R.tick(.05);
+      const bad = []; R.people.forEach(a => { const sk = new Set(); a.body.traverse(n => { if (n.isSkinnedMesh) sk.add(n.skeleton); }); if (sk.size > 1) bad.push(a.id + ':' + sk.size); });
+      return { bad, calls: R.stats().calls, n: R.people.size };
+    });
+    if (r.bad.length) throw new Error('plusieurs squelettes : ' + r.bad.join(', '));
+    if (r.calls > 120 + r.n * 3) throw new Error(`${r.calls} appels de dessin pour ${r.n} personnages`);   // avant : ~250 pour 17 personnages
+  });
+  await check('étiquettes des prénoms : jamais les unes sur les autres', async () => {
+    const r = await host.evaluate(() => {
+      const R = __host.R, cam = R.camera, out = [];
+      for (const k of ['wide', 'final']) {
+        R.cam(k, true); for (let i = 0; i < 30; i++) R.tick(.05);
+        const P = cam.projectionMatrix.elements, W = innerWidth, H = innerHeight, rects = [];
+        R.people.forEach(a => { const l = a.label; if (!l || !l.visible || l.material.opacity < .5) return; const v = l.getWorldPosition(l.position.clone().set(0, 0, 0)).project(cam);
+          rects.push({ id: a.id, x: (v.x + 1) * W / 2, y: (1 - v.y) * H / 2, hw: .25 * l.scale.x * P[0] * W, hh: .25 * l.scale.y * P[5] * H }); });
+        for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const a = rects[i], b = rects[j];
+          if (Math.abs(a.x - b.x) < a.hw + b.hw - 2 && Math.abs(a.y - b.y) < a.hh + b.hh - 2) out.push(`${k} : ${a.id}/${b.id}`); }
+      }
+      return out;
+    });
+    if (r.length) throw new Error('chevauchements : ' + r.slice(0, 5).join(', '));
+  });
+
   // ---- téléphone ----
   const A = await page('player.html?r=RENDU&pid=pR', 390, 780, 'téléphone');
   await A.addScriptTag({ content: PROBE });
@@ -185,6 +210,13 @@ try {
     if (m.mean < 25) throw new Error('image noire : ' + m.mean.toFixed(0));
   });
 
+  await check('chargement jamais bloqué par le décodage des images (appli ou onglet en arrière-plan)', async () => {
+    const p = await ctx.newPage(); await p.setViewportSize({ width: 390, height: 780 });
+    await p.addInitScript(() => { HTMLImageElement.prototype.decode = () => new Promise(() => { }); });   // comme dans un onglet caché
+    await p.goto(BASE + 'tools/bench3d.html?n=2&q=0&m=phone', { timeout: 90000 });
+    await wait(p, () => window.R && R.people.size >= 4 && [...R.people.values()].every(a => a.shown), null, 240000);
+    await p.close();
+  });
   await check('aucune erreur JavaScript', async () => { if (errors.length) throw new Error(errors.slice(0, 5).join(' | ')); });
   await finish();
 } catch (e) { await finish(e); }
