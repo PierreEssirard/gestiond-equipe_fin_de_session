@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voix Azure</title>
+<style>
+/* VOICE outil de préparation, sobre et lisible
+   IDEA une console de studio d'enregistrement : une piste par réplique
+   PICTURE la liste des répliques qui se cochent une à une
+   COLOUR graphite, jaune signal, vert pour fait, rouge pour échec
+   TYPE system-ui
+   LAYOUT une colonne : clé, bouton, progression, pistes */
+:root{color-scheme:dark;--bg:#0f1416;--card:#182024;--edge:rgba(255,255,255,.12);--ink:#eef2f3;--mut:#9fb0b6;--acc:#ffd34d;--ok:#2fb36a;--ko:#e0574b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:28px 16px 60px;display:grid;gap:16px}
+h1{margin:0;font-size:34px;line-height:1.05}
+p{margin:0;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:16px;display:grid;gap:12px}
+label{font-weight:700}
+input[type=password],select{width:100%;font:16px monospace;padding:12px;border-radius:10px;border:2px solid var(--edge);background:#0c1113;color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button{font:700 16px system-ui;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--acc);color:#111;cursor:pointer}
+button[disabled]{opacity:.45;cursor:default}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+li{display:grid;grid-template-columns:2.2em 4.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.04);font-size:14px}
+li b{font-weight:700;color:var(--mut)}
+li .st{white-space:nowrap;font-weight:700}
+li.ok .st{color:var(--ok)}li.ko .st{color:var(--ko)}li.run .st{color:var(--acc)}
+li button{min-height:32px;padding:4px 10px;font-size:13px;background:#2a353a;color:var(--ink)}
+#log{font:13px monospace;color:var(--mut);white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Voix du jeu · Microsoft Azure</h1>
+  <p>Génère toutes les répliques avec Azure Speech, puis télécharge un fichier <b>voix-azure.zip</b> à renvoyer à Claude (ou à décompresser dans le dossier <code>voix/</code> du dépôt). La clé reste dans cette page : elle n’est ni enregistrée ni envoyée ailleurs qu’à Azure.</p>
+  <section class="card">
+    <label for="k">Clé Azure Speech (portail Azure › votre ressource Speech › Clés et point de terminaison › Clé 1)</label>
+    <input type="password" id="k" autocomplete="off" spellcheck="false" placeholder="clé de 32 ou 84 caractères">
+    <label for="reg">Région de la ressource</label>
+    <select id="reg"><option>canadacentral</option><option>canadaeast</option><option>eastus</option><option>eastus2</option><option>westus2</option><option>westeurope</option><option>francecentral</option></select>
+    <div class="row"><button id="test">1. Tester les 5 voix</button><button id="go">2. Générer toutes les répliques</button><button id="zip" disabled>3. Télécharger voix-azure.zip</button><span id="sum"></span></div>
+    <div class="bar"><i id="bar"></i></div>
+    <div id="log"></div>
+  </section>
+  <ol id="list"></ol>
+</main>
+<script type="module">
+import { GAME, LINES, azureSSML } from '../config.js?v=35';
+import { allLines, keyFor, spoken } from '../voices.js?v=35';
+const $ = id => document.getElementById(id);
+const lines = allLines(GAME, LINES).map(l => ({ ...l, key: keyFor(l.who, l.text) }));
+const WHO = { N: 'Narrateur', M: 'Mélanie', P: 'Philippe', k: 'Klaus', mi: 'Mike' };
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const clips = new Map();
+$('list').innerHTML = lines.map((l, i) => `<li id="l${i}"><b>${i + 1}</b><b>${WHO[l.who]}</b><span>${esc(l.text)}</span><span class="row"><span class="st"></span><button data-play="${i}" hidden>Écouter</button></span></li>`).join('');
+$('sum').textContent = `${lines.length} répliques · ${lines.reduce((s, l) => s + spoken(l.text).length, 0)} caractères`;
+const log = t => { $('log').textContent = t; };
+const mark = (i, cls, st) => { const el = $('l' + i); el.className = cls; el.querySelector('.st').textContent = st; el.querySelector('[data-play]').hidden = cls !== 'ok'; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let last = 0;
+async function tts(l) {
+  const key = $('k').value.trim(), reg = $('reg').value;
+  for (let a = 1; a <= 6; a++) {
+    const wait = last + 3200 - Date.now(); if (wait > 0) await sleep(wait); last = Date.now();   // offre gratuite : 20 requêtes par minute
+    const r = await fetch(`https://${reg}.tts.speech.microsoft.com/cognitiveservices/v1`, { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-48khz-96kbitrate-mono-mp3' }, body: azureSSML(l.who, l.text, spoken(l.text)) });
+    if (r.ok) return r.arrayBuffer();
+    if (r.status === 429 || r.status >= 500) { await sleep(5000 * a); continue; }
+    throw new Error(`HTTP ${r.status} ${(await r.text()).slice(0, 200)}${r.status === 401 ? ' : clé ou région incorrecte' : ''}`);
+  }
+  throw new Error('trop d’échecs');
+}
+async function run(idx) {
+  if (!$('k').value.trim()) { log('Collez d’abord la clé.'); return; }
+  $('go').disabled = $('test').disabled = true; let n = 0, fail = 0;
+  for (const i of idx) {
+    const l = lines[i]; mark(i, 'run', 'génération…');
+    try { clips.set(l.key, await tts(l)); mark(i, 'ok', 'prête'); }
+    catch (e) { fail++; mark(i, 'ko', 'échec'); log(e.message); if (/HTTP 40[13]/.test(e.message)) break; }
+    n++; $('bar').style.width = (n / idx.length * 100) + '%';
+    if (!fail) log(`${n} / ${idx.length} · environ ${Math.ceil((idx.length - n) * 3.2 / 60)} min restantes`);
+  }
+  $('go').disabled = $('test').disabled = false; $('zip').disabled = !clips.size;
+  if (!fail && idx.length > 5) log('Terminé ! Cliquez sur « Télécharger voix-azure.zip ».');
+  else if (!fail) log('Écoutez les cinq voix ci-dessous, puis lancez la génération complète.');
+}
+$('test').onclick = () => { const seen = new Set(), idx = []; lines.forEach((l, i) => { if (!seen.has(l.who) && l.text.length > 25) { seen.add(l.who); idx.push(i); } }); run(idx); };
+$('go').onclick = () => run(lines.map((l, i) => i).filter(i => !clips.has(lines[i].key)));
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-play]'); if (b) new Audio(URL.createObjectURL(new Blob([clips.get(lines[+b.dataset.play].key)], { type: 'audio/mpeg' }))).play(); });
+/* archive zip sans compression (les mp3 sont déjà compressés) */
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const [name, data] of files) {
+    const u = new Uint8Array(data), nm = enc.encode(name), c = crc32(u), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, c, true); h.setUint32(18, u.length, true); h.setUint32(22, u.length, true); h.setUint16(26, nm.length, true);
+    parts.push(h.buffer, nm, u);
+    const d = new DataView(new ArrayBuffer(46)); d.setUint32(0, 0x02014b50, true); d.setUint16(4, 20, true); d.setUint16(6, 20, true); d.setUint32(16, c, true); d.setUint32(20, u.length, true); d.setUint32(24, u.length, true); d.setUint16(28, nm.length, true); d.setUint32(42, off, true);
+    cen.push(d.buffer, nm); off += 30 + nm.length + u.length;
+  }
+  const size = cen.reduce((s, x) => s + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
+}
+$('zip').onclick = () => {
+  const files = [...clips].map(([k, b]) => [k + '.mp3', b]);
+  files.push(['index.json', new TextEncoder().encode(JSON.stringify([...clips.keys()]))]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = 'voix-azure.zip'; a.click();
+};
+</script>
+</body>
+</html>

@@ -199,6 +199,29 @@ export const ttsText = (who, text, plain) => {
   return t.replace(/^(?:Ha(?: ha)*\s*!\s*)/i, '[laughs] ').replace(/\s+Ha(?: ha)*\s*!/g, ' [laughs]').trim();
 };
 
+/* ---------- Voix Microsoft Azure Speech (tools/voix-azure.html) ----------
+   Profs québécois (voix fr-CA), narrateur français, Klaus avec un accent allemand et Mike avec un accent américain
+   (voix multilingues qui parlent français). rate/pitch : débit et hauteur, pour un rythme de vraie conversation. */
+export const AZURE = {
+  voices: {
+    N: { name: 'fr-FR-RemyMultilingualNeural', lang: 'fr-FR', rate: '+0%' },
+    M: { name: 'fr-CA-SylvieNeural', lang: 'fr-CA', rate: '+3%' },
+    P: { name: 'fr-CA-ThierryNeural', lang: 'fr-CA', rate: '+6%', pitch: '+2%' },
+    k: { name: 'de-DE-FlorianMultilingualNeural', lang: 'fr-FR', rate: '-4%' },
+    mi: { name: 'en-US-AndrewMultilingualNeural', lang: 'fr-FR', rate: '+4%' }
+  },
+  /* répliques criées : plus haut, plus fort, plus vite */
+  shout: [{ who: 'P', match: /^(YOUHOU|Babillage|Tout le monde s’assoit|Plus que trente)/, say: { Babillage: 'BABILLAGE !' }, rate: '+12%', pitch: '+14%', volume: '+30%' }]
+};
+const xml = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export function azureSSML(who, text, plain) {
+  const v = AZURE.voices[who] || AZURE.voices.N, sh = AZURE.shout.find(x => x.who === who && x.match.test(text));
+  let t = plain; if (sh) for (const [k, w] of Object.entries(sh.say || {})) if (text.startsWith(k)) t = w;
+  const rate = sh ? sh.rate : v.rate || '+0%', pitch = sh ? sh.pitch : v.pitch || '+0%', vol = sh ? sh.volume : '+0%';
+  const body = `<prosody rate="${rate}" pitch="${pitch}" volume="${vol}">${xml(t)}</prosody>`;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${v.lang}"><voice name="${v.name}">${/Multilingual/.test(v.name) ? `<lang xml:lang="${v.lang}">${body}</lang>` : body}</voice></speak>`;
+}
+
 /* ---------- Les profs (apparence générique, pas des portraits) ---------- */
 export const PROFS = {
   M: { name: 'Mélanie Cloutier', role: 'Professeure, GIN761', voice: 'f' },
