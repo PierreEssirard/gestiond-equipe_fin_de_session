@@ -19,7 +19,8 @@ body.phone #c{width:390px;height:780px;margin:0 auto}
 <script type="module">
 /* ?m=phone : rendu téléphone (léger) · ?n=24 : nombre d'étudiants · ?q=0 : niveau de qualité fixe (sinon automatique) */
 const V = new URLSearchParams(location.search).get('v') || Date.now();
-const { createClassroom, SEATS } = await import('../scene.js?v=' + V);
+const SC = new URLSearchParams(location.search).get('s');   // ?s=scene_next : version d'essai de la 3D (tools/scene_next.js)
+const { createClassroom, SEATS } = await import((SC ? './' + SC.replace(/[^a-z_]/g, '') + '.js' : '../scene.js') + '?v=' + V);
 const { GAME } = await import('../config.js?v=' + V);
 const { LOOK, POOL, tenue } = await import('../avatars.js?v=' + V);
 const P = new URLSearchParams(location.search), phone = P.get('m') === 'phone', N = Math.min(+P.get('n') || 24, SEATS.length);
