@@ -26,8 +26,8 @@ const P = new URLSearchParams(location.search), phone = P.get('m') === 'phone', 
 if (phone) document.body.classList.add('phone');
 const $ = id => document.getElementById(id), cv = $('c'), log = t => { $('o').textContent = t; };
 const R = createClassroom(cv, phone
-  ? { lite: true, labelScale: .055, corners: GAME.corners, preload: ['louise', 'joe', 's_ben', 's_kate', 's_jody', 's_megan', 's_suzie', 's_leonard'], preloadVar: [...new Set(Object.values(LOOK).flatMap(l => l.slice(1)))] }
-  : { corners: GAME.corners, preload: ['louise_hd', 'joe_hd', 'leonard', 'ben', 's_ben', 's_kate', 's_jody', 's_megan', 's_suzie', 's_leonard'], preloadVar: [...new Set(Object.values(LOOK).flatMap(l => l.slice(1)))] });
+  ? { lite: true, assets: '../assets/', labelScale: .055, corners: GAME.corners, preload: ['louise', 'joe', 's_ben', 's_kate', 's_jody', 's_megan', 's_suzie', 's_leonard'], preloadVar: [...new Set(Object.values(LOOK).flatMap(l => l.slice(1)))] }
+  : { assets: '../assets/', corners: GAME.corners, preload: ['louise_hd', 'joe_hd', 'leonard', 'ben', 's_ben', 's_kate', 's_jody', 's_megan', 's_suzie', 's_leonard'], preloadVar: [...new Set(Object.values(LOOK).flatMap(l => l.slice(1)))] });
 const fit = () => R.resize(cv.clientWidth, cv.clientHeight); fit(); addEventListener('resize', fit);
 R.addPerson('M', { model: phone ? 'louise' : 'louise_hd' }, { x: -1.85, z: -5.0, yaw: .12, fast: true });
 R.addPerson('P', { model: phone ? 'joe' : 'joe_hd' }, { x: -.25, z: -5.05, yaw: -.12, fast: true });
