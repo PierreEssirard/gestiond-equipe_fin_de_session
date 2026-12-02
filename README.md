@@ -107,7 +107,16 @@ arrêtée (si « Suivant » fait passer à l'étape suivante pendant le cri, ell
 Ce clip est rangé dans le dépôt (`voix/P_0ef3bea7.mp3`, listé dans `voix/index.json`) et gardé en mémoire
 dès le chargement : il part sans délai.
 
-### Voix du narrateur et des profs (ElevenLabs)
+### Voix du narrateur et des profs (Microsoft Azure Speech)
+
+**Voix actuelles : Microsoft Azure.** Les 222 répliques sont dans `voix/` (mp3), générées avec `tools/voix-azure.html` :
+Philippe (fr-CA Thierry), Mélanie (fr-CA Sylvie), narrateur (fr-FR Rémy), Klaus (accent allemand, Florian) et Mike
+(accent américain, Andrew). Réglages dans `config.js` (`AZURE`). Pour régénérer après un changement de répliques :
+créez une ressource *Speech* gratuite (F0) dans le portail Azure, ouvrez `tools/voix-azure.html`, collez la clé,
+choisissez la région de la ressource, testez, générez, téléchargez `voix-azure.zip` et décompressez-le dans `voix/`.
+Le jeu précharge ces voix dès que la 3D est prête : les répliques s'enchaînent sans blanc.
+
+#### Ancienne méthode (ElevenLabs)
 
 Un narrateur lit les consignes, les questions et les réponses, puis les profs commentent. Klaus et Mike jouent leur scène à voix haute.
 
@@ -261,7 +270,7 @@ python3 tools/room/package.py out sky assets --mobile out_p             # compre
 soleil temps réel du projecteur. `--check` vérifie que les UV sont identiques à celles du premier calcul.
 
 **Crédits** : vue extérieure « Park2 » d'Emil Persson ([Humus](https://www.humus.name), licence CC BY 3.0).
-Voix générées avec [ElevenLabs](https://elevenlabs.io) (narrateur, Mélanie et Philippe : voix conçues avec Voice Design, français standard).
+Voix générées avec Microsoft Azure Speech (voix neuronales fr-CA, fr-FR et multilingues).
 
 ## 8. Après la présentation
 

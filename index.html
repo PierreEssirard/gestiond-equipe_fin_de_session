@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=35';
-import { connect } from './net.js?v=35';
-import { keyFor, spoken, NARR } from './voices.js?v=35';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=35';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=35';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=35';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=36';
+import { connect } from './net.js?v=36';
+import { keyFor, spoken, NARR } from './voices.js?v=36';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=36';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=36';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=36';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -669,7 +669,7 @@ function loadVoices() {
 }
 try { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; } catch (e) { }
 let VOIX = new Set(), curAudio = null;
-/* Voix ElevenLabs : fichiers voix/*.mp3 du dépôt, ou clips rangés dans Firebase par tools/voix.html */
+/* Voix : fichiers voix/*.mp3 du dépôt (Microsoft Azure, tools/voix-azure.html), ou clips rangés dans Firebase par tools/voix.html */
 const DBURL = FIREBASE && FIREBASE.databaseURL ? FIREBASE.databaseURL.replace(/\/$/, '') : null;
 const clipURL = new Map();
 async function dbClip(key) {
@@ -686,8 +686,9 @@ function repoClip(key) {
 const AV = { M: 'M', P: 'P', k: 'K', mi: 'Mi' };   // qui parle → personnage 3D (bouche qui bouge)
 let VOIX_DB = new Set();
 const voixReady = Promise.all([
-  fetch('voix/index.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(a => { VOIX = new Set(a); }).catch(() => { }),
-  DBURL ? fetch(DBURL + '/voix.json?shallow=true').then(r => r.json()).then(o => { VOIX_DB = new Set(Object.keys(o || {})); R.ready.then(async () => { for (const k of VOIX_DB) await dbClip(k); }); }).catch(() => { }) : null   // la 3D d'abord, les voix ensuite
+  /* voix du dépôt (Azure) : préchargées une fois la 3D prête, pour enchaîner les répliques sans blanc */
+  fetch('voix/index.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(a => { VOIX = new Set(a); R.ready.then(async () => { await new Promise(r => setTimeout(r, 1500)); for (const k of a) { if (!S.sound) break; await repoClip(k); } }); }).catch(() => { }),
+  DBURL ? fetch(DBURL + '/voix.json?shallow=true').then(r => r.json()).then(o => { VOIX_DB = new Set(Object.keys(o || {})); R.ready.then(async () => { await new Promise(r => setTimeout(r, 1500)); for (const k of VOIX_DB) if (!VOIX.has(k)) await dbClip(k); }); }).catch(() => { }) : null   // la 3D d'abord, les voix ensuite
 ]);
 async function speakP(text, who, loud, own) {
   const tok = sayTok;
