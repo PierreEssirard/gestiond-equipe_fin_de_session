@@ -466,7 +466,9 @@ export function createClassroom(canvas, opts = {}) {
   /* tenues des étudiants : textures de variante (assets/var), chargées une fois, décodées hors du fil principal */
   const varBase = opts.varAssets || base + 'var/', varTex = {}, varMats = new Map();
   const loadVar = name => varTex[name] || (varTex[name] = track(new THREE.TextureLoader().loadAsync(varBase + name + (LITE ? '_m' : '') + '.webp' + BUST)).then(async t => {
-    try { if (t.image && t.image.decode) await t.image.decode(); } catch (e) { }
+    /* décodage en avance, mais jamais bloquant : dans un onglet ou une appli en arrière-plan, decode() n'aboutit pas
+       (la salle restait alors indéfiniment « en chargement ») */
+    try { if (t.image && t.image.decode && !document.hidden) await Promise.race([t.image.decode(), new Promise(r => setTimeout(r, 1500))]); } catch (e) { }
     t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(LITE ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
     try { renderer.initTexture(t); } catch (e) { }                // envoyée à la carte graphique tout de suite, pas en pleine image
     return t;
@@ -575,7 +577,11 @@ export function createClassroom(canvas, opts = {}) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(.36, .5, 8), new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide })); stage.add(ring);
     lab.position.copy(camera.position).addScaledVector(dir, 4); ring.position.copy(lab.position);
     scene.add(stage);
-    try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { }
+    /* compilation des shaders en parallèle quand le navigateur le permet ; attente bornée (jamais de blocage) */
+    try {
+      const mats = renderer.compile(scene, camera), t0 = performance.now();
+      await new Promise(res => { const chk = () => { mats.forEach(m => { const p = renderer.properties.get(m).currentProgram; if (!p || p.isReady()) mats.delete(m); }); if (!mats.size || performance.now() - t0 > 10000) res(); else setTimeout(chk, 16); }; chk(); });
+    } catch (e) { }
     renderer.shadowMap.needsUpdate = true;
     try { if (dof) { dof.enabled = true; dof.uniforms.aperture.value = 8; } if (composer && hq) composer.render(0); else renderer.render(scene, camera); } catch (e) { }
     if (dof) { dof.enabled = false; dof.uniforms.aperture.value = 0; }
