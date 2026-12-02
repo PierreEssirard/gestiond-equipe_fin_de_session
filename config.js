@@ -206,12 +206,12 @@ export const AZURE = {
   voices: {
     N: { name: 'fr-FR-RemyMultilingualNeural', lang: 'fr-FR', rate: '+0%' },
     M: { name: 'fr-CA-SylvieNeural', lang: 'fr-CA', rate: '+3%' },
-    P: { name: 'fr-CA-ThierryNeural', lang: 'fr-CA', rate: '+6%', pitch: '+2%' },
+    P: { name: 'fr-CA-JeanNeural', lang: 'fr-CA', rate: '+4%', pitch: '-6%' },   // voix plus grave
     k: { name: 'de-DE-FlorianMultilingualNeural', lang: 'fr-FR', rate: '-4%' },
     mi: { name: 'en-US-AndrewMultilingualNeural', lang: 'fr-FR', rate: '+4%' }
   },
   /* répliques criées : plus haut, plus fort, plus vite */
-  shout: [{ who: 'P', match: /^(YOUHOU|Babillage|Tout le monde s’assoit|Plus que trente)/, say: { Babillage: 'BABILLAGE !' }, rate: '+12%', pitch: '+14%', volume: '+30%' }]
+  shout: [{ who: 'P', match: /^(YOUHOU|Babillage|Tout le monde s’assoit|Plus que trente)/, say: { Babillage: 'BABILLAGE !' }, rate: '+10%', pitch: '+4%', volume: '+30%' }]
 };
 const xml = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export function azureSSML(who, text, plain) {
