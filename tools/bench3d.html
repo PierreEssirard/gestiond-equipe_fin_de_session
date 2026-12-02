@@ -29,6 +29,15 @@ const R = createClassroom(cv, phone
   ? { lite: true, assets: '../assets/', labelScale: .055, corners: GAME.corners, preload: ['louise', 'joe', 's_ben', 's_kate', 's_jody', 's_megan', 's_suzie', 's_leonard'], preloadVar: [...new Set(Object.values(LOOK).flatMap(l => l.slice(1)))] }
   : { assets: '../assets/', corners: GAME.corners, preload: ['louise_hd', 'joe_hd', 'leonard', 'ben', 's_ben', 's_kate', 's_jody', 's_megan', 's_suzie', 's_leonard'], preloadVar: [...new Set(Object.values(LOOK).flatMap(l => l.slice(1)))] });
 const fit = () => R.resize(cv.clientWidth, cv.clientHeight); fit(); addEventListener('resize', fit);
+/* expériences depuis la console : await measure(() => R.cam('wide', true), 60) → { med, p95 } (temps CPU + carte graphique) */
+window.R = R;
+window.measure = async (set, n = 60) => {
+  const gl = R.renderer.getContext(), px = new Uint8Array(4), nf = () => new Promise(r => requestAnimationFrame(r));
+  raf = false; if (set) set(); for (let i = 0; i < 20; i++) { R.tick(1 / 60); await nf(); }
+  const ts = []; for (let i = 0; i < n; i++) { const t0 = performance.now(); R.tick(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ts.push(performance.now() - t0); await nf(); }
+  ts.sort((a, b) => a - b); const s = R.stats(); raf = true; requestAnimationFrame(loop);
+  return { med: +ts[n >> 1].toFixed(1), p95: +ts[Math.floor(n * .95)].toFixed(1), calls: s.calls, tris: s.tris };
+};
 R.addPerson('M', { model: phone ? 'louise' : 'louise_hd' }, { x: -1.85, z: -5.0, yaw: .12, fast: true });
 R.addPerson('P', { model: phone ? 'joe' : 'joe_hd' }, { x: -.25, z: -5.05, yaw: -.12, fast: true });
 const NAMES = ['Jade', 'Hugo', 'Alice', 'Léo', 'Emma', 'Noah', 'Chloé', 'Louis', 'Zoé', 'Jules', 'Lina', 'Adam', 'Mia', 'Nathan', 'Rose', 'Tom', 'Inès', 'Paul', 'Léa', 'Sacha', 'Anna', 'Yanis', 'Lou', 'Malo', 'Nina', 'Théo', 'Clara', 'Éli', 'Maya', 'Axel', 'Iris', 'Gabin', 'Lucie', 'Rayan', 'Elsa', 'Nils'];
@@ -37,7 +46,7 @@ for (let i = 0; i < N; i++) {
   R.addPerson(id, tenue(POOL.x[i % POOL.x.length], id), { label: NAMES[i % NAMES.length], color: i % 2 ? '#e0574b' : '#3d74d6', x: s.x, z: s.z, yaw: Math.PI });
   R.sitAt(id, s, 0);
 }
-let raf = true; const loop = t => { if (raf) { R.tick(1 / 60); requestAnimationFrame(loop); } }; requestAnimationFrame(loop);
+var raf = true; const loop = t => { if (raf) { R.tick(1 / 60); requestAnimationFrame(loop); } }; requestAnimationFrame(loop);
 await R.ready;
 await new Promise(r => { const k = setInterval(() => { if ([...R.people.values()].every(a => a.shown)) { clearInterval(k); r(); } }, 200); });
 await R.settled;
