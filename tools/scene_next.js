@@ -26,13 +26,15 @@ const AIS = [-6.95, -2.3, 2.3, 6.95], COR = ROWS.map(r => r + 1.18);
 const near = (a, v) => a.reduce((b, c) => Math.abs(c - v) < Math.abs(b - v) ? c : b);
 const inDesk = p => p.z > -3.05 && p.z < 4.35 && Math.abs(p.x) < 6.1;
 
+/* trajet par les allées. Pour s'asseoir (ou se lever), on passe par l'espace entre deux chaises puis on se glisse
+   de côté devant la sienne, au lieu de traverser son dossier. */
 export function route(f, t) {
   if (Math.hypot(t.x - f.x, t.z - f.z) < 0.05) return [];
   const pts = []; let cz = f.z;
-  if (inDesk(f)) { cz = near(COR, f.z + 0.3); pts.push({ x: f.x, z: cz }); }
   const ax = near(AIS, inDesk(t) ? t.x : (f.x + t.x) / 2);
+  if (inDesk(f)) { cz = near(COR, f.z + 0.3); const gx = f.x + (ax >= f.x ? .45 : -.45); pts.push({ x: gx, z: f.z }, { x: gx, z: cz }); }
   pts.push({ x: ax, z: cz });
-  if (inDesk(t)) { const tz = near(COR, t.z + 0.3); pts.push({ x: ax, z: tz }, { x: t.x, z: tz }, { x: t.x, z: t.z }); }
+  if (inDesk(t)) { const tz = near(COR, t.z + 0.3), gx = t.x + (ax >= t.x ? .45 : -.45); pts.push({ x: ax, z: tz }, { x: gx, z: tz }, { x: gx, z: t.z }, { x: t.x, z: t.z }); }
   else pts.push({ x: ax, z: t.z }, { x: t.x, z: t.z });
   return pts;
 }
@@ -46,7 +48,7 @@ export function createClassroom(canvas, opts = {}) {
 	vec3 s = pow( clamp( ACESFilmicToneMapping( color ), 0., 1. ), vec3( 1. / 2.2 ) );
 	s = mix( s, s * s * ( 3. - 2. * s ), .38 );
 	float l = dot( s, vec3( .2126, .7152, .0722 ) );
-	s = clamp( mix( vec3( l ), s, 1.16 ) + mix( vec3( -.018, .006, .03 ), vec3( .045, .016, -.03 ), smoothstep( .15, .85, l ) ), 0., 1. );
+	s = clamp( mix( vec3( l ), s, 1.08 ) + mix( vec3( -.009, .003, .015 ), vec3( .022, .008, -.015 ), smoothstep( .15, .85, l ) ), 0., 1. );
 	return pow( s, vec3( 2.2 ) );
 }`);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -93,7 +95,7 @@ export function createClassroom(canvas, opts = {}) {
   scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
   proc.add(new THREE.HemisphereLight('#a9c2df', '#6b5a48', 0.3));
   const SUNP = new THREE.Vector3(-16, 5.6, 7), SUNT = new THREE.Vector3(0, 0, 0.5);
-  const sun = new THREE.DirectionalLight('#ffc27a', 5.2);
+  const sun = new THREE.DirectionalLight('#ffd6a8', 5.2);
   sun.position.copy(SUNP); sun.target.position.copy(SUNT); scene.add(sun, sun.target);
   sun.castShadow = !LITE; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 11, bottom: -11, near: 2, far: 45 });
@@ -819,11 +821,23 @@ export function createClassroom(canvas, opts = {}) {
           if (same && (a.queued || 0) < 3) a.slow = Math.min(a.slow, Math.max(0, Math.min(1, (ahead - .55) / .45)));
           else if (!same) { const k = Math.max(0, 1 - r / 1.2) * .9, s2 = side >= 0 ? -1 : 1; a.px += -dz * s2 * k; a.pz += dx * s2 * k; }   // on se croise : chacun s'écarte de son côté
         }
-        if (r < .62) { const k = (.62 - r) / .62 * 1.4; a.px -= rx / r * k; a.pz -= rz / r * k; }
+        if (r < .62 && b.sit < .5) { const k = (.62 - r) / .62 * 1.4; a.px -= rx / r * k; a.pz -= rz / r * k; }
       }
       a.queued = a.slow < .3 ? (a.queued || 0) + 1 / 60 : 0;   // jamais bloqué plus de 3 s
     }
+    /* debout à l'arrêt trop près d'un autre (coins, ligne) : on fait un petit pas de côté pour lui laisser de la place */
+    if ((crowdN = (crowdN + 1) % 20)) return;
+    for (const a of arr) {
+      if (a.path.length || a.sitting || a.sit > .1 || a.delay > 0 || a.fast) continue;
+      let px = 0, pz = 0, n = 0;
+      for (const b of arr) { if (b === a || b.sit > .1) continue; const rx = a.x - b.x, rz = a.z - b.z, r = Math.hypot(rx, rz); if (r < .5) { const k = r > 1e-3 ? 1 / r : 0; px += (rx || .1) * k; pz += (rz || .1) * k; n++; } }
+      if (!n) continue;
+      const l = Math.hypot(px, pz) || 1, x = Math.max(-7.3, Math.min(7.3, a.x + px / l * .32)), z = Math.max(-5.9, Math.min(6.0, a.z + pz / l * .32));
+      if (inDesk({ x, z })) continue;
+      a.path = [{ x, z }]; a.after = 'stand'; a.faceYaw = a.faceYaw ?? a.yaw;
+    }
   }
+  let crowdN = 0;
   /* étiquettes des prénoms : jamais les unes sur les autres. Sa propre étiquette et celle de qui parle d'abord,
      puis les plus proches de la caméra ; une étiquette qui en chevaucherait une autre s'efface en douceur. */
   const placed = [];
@@ -941,8 +955,8 @@ export function createClassroom(canvas, opts = {}) {
           c = clamp(c + (c - nb * .25) * sharp, 0., 1.);
           c = mix(c, c * c * (3. - 2. * c), .38);
           float l = dot(c, vec3(.2126, .7152, .0722));
-          c = mix(vec3(l), c, 1.16);
-          c += mix(vec3(-.018, .006, .03), vec3(.045, .016, -.03), smoothstep(.15, .85, l));
+          c = mix(vec3(l), c, 1.08);
+          c += mix(vec3(-.009, .003, .015), vec3(.022, .008, -.015), smoothstep(.15, .85, l));
           c *= mix(1., smoothstep(1.05, .3, length(d) * 1.3), .5);
           c += (rand(vUv * res + fract(time) * 91.) - .5) * .018;
           gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
