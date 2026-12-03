@@ -40,7 +40,6 @@ export function allLines(GAME, LINES) {
       pairs(q.talk || []);
     });
   });
-  [-1, 0, 1].forEach(w => add('N', NARR.final(w, GAME.teams)));
   pairs(LINES.lobby);
   Object.values(LINES.intro).forEach(pairs);
   ['lobbyMore', 'waiting', 'great', 'mid', 'bad', 'none'].forEach(k => (LINES[k] || []).forEach(pairs));

@@ -49,7 +49,7 @@ try {
     const w = await C.evaluate(() => document.querySelector('.av [aria-checked="true"]')?.dataset.g); await C.close();
     if (w !== 'f') throw new Error('le choix du joueur a été remplacé : ' + w);
   });
-  await check('équipes équilibrées', async () => { const t = await host.evaluate(() => Object.values(__host.players()).map(p => p.team ? 1 : 0).sort().join()); if (t !== '0,1') throw new Error('équipes : ' + t); });
+  await check('jeu individuel : aucun joueur rangé dans une équipe', async () => { const t = await host.evaluate(() => Object.values(__host.players()).map(p => p.team ? 1 : 0).join()); if (t !== '0,0') throw new Error('équipes : ' + t); });
   await check('chaque joueur reçoit une place', () => wait(host, () => Object.values(__host.players()).every(p => Number.isInteger(p.seat)), null, 60000));
   await check('la salle 3D s’affiche sur le téléphone', () => wait(A, () => window.__phone && document.body.classList.contains('s3d'), null, 30000));
   await check('la salle réaliste précalculée est chargée (projecteur et téléphone)', async () => {
@@ -195,7 +195,7 @@ try {
   const CLIP = fileURLToPath(new URL(`../voix/${keyFor(...LINES.babil[0])}.mp3`, import.meta.url));
   const fakeLine = async text => {          // une réplique de Mélanie avec un vrai clip audio (servi depuis le dépôt)
     const k = keyFor('M', text);
-    await ctx.route(`**/voix/${k}.mp3`, r => r.fulfill({ path: CLIP, contentType: 'audio/mpeg' }));
+    await ctx.route(new RegExp(`/voix/${k}\\.mp3`), r => r.fulfill({ path: CLIP, contentType: 'audio/mpeg' }));
     await host.evaluate(([k, t]) => {
       window.__sleep = ms => new Promise(r => setTimeout(r, ms));
       window.__until = async (f, t = 15000) => { const t0 = performance.now(); while (!f()) { if (performance.now() - t0 > t) return false; await __sleep(20); } return true; };

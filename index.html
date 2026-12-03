@@ -53,7 +53,7 @@ body.lobby #lobbyL{display:flex}
 #lobbyL h1{margin:0;font:800 clamp(40px,4.2vw,80px)/.95 "Barlow Condensed",sans-serif;text-wrap:balance}
 #lobbyL h1 em{font-style:normal;color:var(--acc)}
 #lobbyL .sub{color:var(--mut);font-weight:600;font-size:clamp(15px,1.2vw,20px)}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}
+.cols{display:grid;grid-template-columns:1fr;gap:14px;flex:1;min-height:0}
 .col{border-top:4px solid var(--c);padding-top:10px;overflow:hidden;display:flex;flex-direction:column;gap:8px}
 .col h3{margin:0;font:800 26px/1 "Barlow Condensed",sans-serif;display:flex;justify-content:space-between}
 .col h3 span{color:var(--mut)}
@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=41';
-import { connect } from './net.js?v=41';
-import { keyFor, spoken, NARR } from './voices.js?v=41';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=41';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=41';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=41';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=42';
+import { connect } from './net.js?v=42';
+import { keyFor, spoken, NARR } from './voices.js?v=42';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop, colorOf } from './logic.js?v=42';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=42';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=42';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -257,11 +257,11 @@ function goHome(pid, delay = 0) {
 function syncAvatars() {
   for (const [pid, p] of Object.entries(players)) {
     if (avatars.has(pid) || !p || !p.name) continue;
-    const team = p.team ? 1 : 0, seat = (Number.isInteger(p.seat) && SEATS[p.seat] && !seatTaken.has(p.seat)) ? p.seat : freeSeat(team);
+    const team = 0, seat = (Number.isInteger(p.seat) && SEATS[p.seat] && !seatTaken.has(p.seat)) ? p.seat : freeSeat(team);   // jeu individuel
     if (seat !== null) seatTaken.set(seat, pid);
     const look = lookFor(pid, p);
     avatars.set(pid, { seat, team, look });
-    R.addPerson(pid, tenue(look, pid), { x: DOOR.x + .8, z: DOOR.z, yaw: -Math.PI / 2, label: p.name, color: GAME.teams[team].color });
+    R.addPerson(pid, tenue(look, pid), { x: DOOR.x + .8, z: DOOR.z, yaw: -Math.PI / 2, label: p.name, color: colorOf(pid) });
     R.moveTo(pid, DOOR.x, DOOR.z, { direct: true });
     setTimeout(() => goHome(pid), 500);
     /* place et tenue enregistrées avec le joueur (après coup : Firebase peut rappeler syncAvatars aussitôt) */
@@ -347,13 +347,13 @@ function enter() {
   }
   if (st.k === 'podium') return enterPodium();
   if (st.k === 'final') {
-    setCam('final'); const ts = teamStats(), w = ts[0].avg === ts[1].avg ? -1 : ts[0].avg > ts[1].avg ? 0 : 1;
-    const fs = finalSpots([...avatars].map(([pid, a]) => ({ pid, team: a.team })));
+    setCam('final'); const top = podiumTop(plist())[0];   // jeu individuel : le meilleur joueur gagne
+    const fs = finalSpots([...avatars].map(([pid]) => ({ pid })));
     avatars.forEach((a, pid) => { const f = fs[pid]; R.moveTo(pid, f.x, f.z, { face: 0, delay: Math.random() }); });
-    setTimeout(() => { if (cur().k !== 'final') return; avatars.forEach((a, pid) => R.react(pid, w < 0 || a.team === w ? 'cheer' : 'sad', 6)); }, 1200);
-    banner(w < 0 ? 'Égalité parfaite' : GAME.teams[w].name + ' gagne', `${ts[0].avg} – ${ts[1].avg} points en moyenne par joueur`);
-    R.setScreen({ top: 'Résultat final', main: w < 0 ? 'Égalité : la fusion est réussie' : GAME.teams[w].name + ' remporte la partie', foot: 'Merci d’avoir joué · équipe Charlie' });
-    later(600, () => { if (cur().k !== 'final') return; narrate(NARR.final(w, GAME.teams)); say(LINES.final); });
+    setTimeout(() => { if (cur().k !== 'final') return; avatars.forEach((a, pid) => R.react(pid, 'cheer', 6)); }, 1200);
+    banner(top ? top.name + ' gagne' : 'Bravo à tous', top ? `${top.score} points` : '');
+    R.setScreen({ top: 'Résultat final', main: top ? top.name + ' remporte la partie' : 'Bravo à tous', foot: 'Merci d’avoir joué · équipe Charlie' });
+    later(600, () => { if (cur().k !== 'final') return; say(LINES.final); });
   }
 }
 /* texte de l'écran de la salle pendant une question */
@@ -566,7 +566,7 @@ function reveal() {
   if (a.type === 'corners' || a.type === 'race') R.setZones(true, q.ok, q.opts.length);
   if (a.type === 'line') R.setFlag(q.val * 100 / (q.max || 100), q.val);
   ans.forEach(x => { if (!halfSet.has(x.pid)) R.react(x.pid, okSet.has(x.pid) ? 'cheer' : 'sad', 4); });
-  if (a.type === 'race' && extra.firsts) extra.firsts.forEach((pid, i) => setTimeout(() => R.moveTo(pid, i ? 1.2 : -.4, -4.6, { face: 0 }), 600));
+  if (a.type === 'race' && extra.firsts) extra.firsts.forEach((pid, i) => setTimeout(() => R.moveTo(pid, [-.4, .6, 1.6][i], -4.6, { face: 0 }), 600 + i * 250));
   // remarques des profs
   const pct = L.length ? (okSet.size + .5 * halfSet.size) / L.length : 0;   // une réponse défendable compte à moitié pour la réaction des profs
   const revStep = S.step;
@@ -679,7 +679,7 @@ async function dbClip(key) {
   clipURL.set(key, p); return p;
 }
 /* fichier du dépôt gardé en mémoire (pour un clip qui doit partir sans aucun délai, comme « Babillage ! ») */
-const VOIX_V = 'e4';   // à changer quand les voix sont régénérées : les navigateurs reprennent les nouveaux fichiers
+const VOIX_V = 'e5';   // à changer quand les voix sont régénérées : les navigateurs reprennent les nouveaux fichiers
 function repoClip(key) {
   if (!clipURL.has(key)) clipURL.set(key, fetch('voix/' + key + '.mp3?v=' + VOIX_V).then(r => r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : null).catch(() => null));
   return clipURL.get(key);
@@ -710,7 +710,7 @@ async function speakP(text, who, loud, own) {
     if (window.__actx && __actx.state === 'running') {   // la voix passe par un analyseur : les lèvres suivent ce qu'on entend vraiment
       try {
         const sn = __actx.createMediaElementSource(au), an = __actx.createAnalyser(), buf = new Float32Array(512); an.fftSize = 512;
-        if (loud) { const g = __actx.createGain(), c = __actx.createDynamicsCompressor(); g.gain.value = 2.2; sn.connect(g).connect(c).connect(__actx.destination); } else sn.connect(__actx.destination);
+        { const g = __actx.createGain(), c = __actx.createDynamicsCompressor(); g.gain.value = loud ? 2.2 : 1.6; sn.connect(g).connect(c).connect(__actx.destination); }   // voix amplifiées, le compresseur évite la saturation
         sn.connect(an);
         if (id3) R.voice(id3, () => { if (au.paused) return 0; an.getFloatTimeDomainData(buf); let q = 0; for (let i = 0; i < 512; i++) q += buf[i] * buf[i]; return Math.max(0, Math.min(1, (Math.sqrt(q / 512) - .012) * 7)); });
       } catch (e) { }
@@ -757,7 +757,7 @@ function addBots(n = 12) {
   const c = teamStats().map(t => t.n);
   for (let i = 0; i < n; i++) {
     const id = 'bot' + Math.random().toString(36).slice(2, 8), name = BOTN[(bots.length) % BOTN.length] + (bots.length >= BOTN.length ? ' ' + (bots.length / BOTN.length | 0) : '');
-    const team = c[0] <= c[1] ? 0 : 1; c[team]++;
+    const team = 0;   // jeu individuel
     bots.push(id); net.join(id, { name, team, score: 0, bot: true });
   }
   if (S.phase === 'open') scheduleBots();
@@ -797,18 +797,19 @@ let banT = 0;
 function banner(h, p, ms) { $('banH').textContent = h || ''; $('banP').textContent = p || ''; $('banner').classList.toggle('on', !!h); clearTimeout(banT); if (h && ms) banT = setTimeout(() => $('banner').classList.remove('on'), ms); }
 function renderHUD() {
   const ts = teamStats();
-  $('teams').innerHTML = GAME.teams.map((t, i) => `<div class="tm glass" style="--c:${t.color}"><b>${ts[i].avg}</b><strong>${esc(t.name)}</strong><small>${esc(t.tag)} · ${ts[i].n} joueur${ts[i].n > 1 ? 's' : ''}</small></div>`).join('');
+  const lead = podiumTop(plist())[0];   // jeu individuel : le joueur en tête
+  $('teams').innerHTML = lead && lead.score > 0 ? `<div class="tm glass" style="--c:${colorOf(lead.id)}"><b>${lead.score}</b><strong>${esc(lead.name)}</strong><small>en tête · ${ts[0].n} joueur${ts[0].n > 1 ? 's' : ''}</small></div>` : '';
   const n = plist().length; $('count').textContent = n + ' joueur' + (n > 1 ? 's' : '') + ' connecté' + (n > 1 ? 's' : '');
 }
 function renderLobby() {
   const L = plist();
   $('lobbySub').textContent = `${GAME.subtitle} · ${GAME.acts.length} activités · ${GAME.minutes} minutes`;
-  $('lobbyCols').innerHTML = GAME.teams.map((t, i) => { const m = L.filter(p => p.team === i); return `<div class="col" style="--c:${t.color}"><h3>${esc(t.name)} <span>${m.length}</span></h3><div class="chips">${m.map(p => `<button class="chip" data-kick="${esc(p.id)}" title="Retirer ce joueur">${esc(p.name)}</button>`).join('') || '<span style="color:var(--mut)">En attente des premiers joueurs…</span>'}</div></div>`; }).join('');
+  $('lobbyCols').innerHTML = `<div class="col" style="--c:#ffd34d"><h3>Joueurs <span>${L.length}</span></h3><div class="chips">${L.map(p => `<button class="chip" data-kick="${esc(p.id)}" title="Retirer ce joueur" style="--c:${colorOf(p.id)}">${esc(p.name)}</button>`).join('') || '<span style="color:var(--mut)">En attente des premiers joueurs…</span>'}</div></div>`;   // jeu individuel : une seule liste
 }
 function renderBoard(show) {
   const L = plist().sort((a, b) => b.score - a.score).slice(0, 6);
   $('board').classList.toggle('on', show && L.length > 0);
-  $('boardL').innerHTML = L.map((p, i) => `<li class="${i < 3 ? 'top' : ''}"><b>${i + 1}</b><span style="--c:${GAME.teams[p.team].color}">${esc(p.name)}</span><strong>${p.score}</strong></li>`).join('');
+  $('boardL').innerHTML = L.map((p, i) => `<li class="${i < 3 ? 'top' : ''}"><b>${i + 1}</b><span style="--c:${colorOf(p.id)}">${esc(p.name)}</span><strong>${p.score}</strong></li>`).join('');
 }
 function render() {
   renderHUD(); const st = cur(), lo = $('lower');

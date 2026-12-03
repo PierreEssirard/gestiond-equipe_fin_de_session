@@ -59,7 +59,7 @@ export function scoreRound(type, q, ans, teamOf) {
     good.forEach((x, i) => pts[x.pid] = 100 + Math.round(50 * (1 - i / Math.max(1, good.length))));
     halfSet.forEach(pid => pts[pid] = HALF_PTS);
     if (type === 'race') {
-      const firsts = [0, 1].map(t => good.find(x => teamOf(x.pid) === t)).filter(Boolean);
+      const firsts = good.slice(0, 3);   // jeu individuel : les trois premières bonnes réponses courent au tableau
       firsts.forEach(x => pts[x.pid] += 50); extra.firsts = firsts.map(x => x.pid);
     }
   }
@@ -131,15 +131,16 @@ export function lineSpot(v, pid, key, lineX, LINE_Z) {
 export function crowdSpot(pid, key) {
   return { x: -3.5 + rand(pid + key + 'cx') * 7, z: -3.4 - rand(pid + key + 'cz') * 1.2, face: 0, delay: rand(pid + key + 'cd') * 1.5 };
 }
-/* alignement final : chaque équipe de son côté, ordre stable (par identifiant) */
+/* alignement final : tout le monde ensemble devant le tableau, rangées de 10, ordre stable (par identifiant) */
 export function finalSpots(list) {
-  const out = {}, k = [0, 0];
-  [...list].sort((a, b) => a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0).forEach(({ pid, team }) => {
-    const t = team ? 1 : 0, i = k[t]++;
-    out[pid] = { x: (t ? 1 : -1) * (1 + (i % 6) * .6), z: -2.9 - Math.floor(i / 6) * .55, face: 0 };
-  });
+  const out = {}, L = [...list].sort((a, b) => a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0);
+  L.forEach(({ pid }, i) => { const row = Math.floor(i / 10), n = Math.min(10, L.length - row * 10), c = i % 10;
+    out[pid] = { x: (c - (n - 1) / 2) * .6, z: -2.9 - row * .55, face: 0 }; });
   return out;
 }
+/* couleur d'un joueur (pastille et prénom), la même sur le projecteur et les téléphones */
+export const PCOLORS = ['#3d74d6', '#d8453a', '#2fb36a', '#e08a1e', '#8e5bd6', '#1fa6b8', '#d6489a', '#7a8c2e', '#c2643a', '#4a5fc1'];
+export const colorOf = pid => PCOLORS[hash(pid) % PCOLORS.length];
 /* gagnant final d'après la moyenne de points par joueur (-1 = égalité) */
 export function winner(players) {
   const s = [0, 1].map(t => { const L = Object.values(players || {}).filter(p => isLive(p) && (p.team ? 1 : 0) === t); return L.length ? Math.round(L.reduce((x, p) => x + (p.score || 0), 0) / L.length) : 0; });

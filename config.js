@@ -116,7 +116,7 @@ export const GAME = {
           why: 'Moins d’écarts entre les sites, mais moins de latitude locale. Les trois autres orientations : polycentrique, régiocentrique, géocentrique (Meier, ch. 5 ; diapo 11).' }
       ] },
     { type: 'race', name: 'La course au tableau', refLabel: 'Réponse de référence', bloc: 'Situations 3 et 4 · scénarios de l’équipe Charlie',
-      rule: 'Regardez la scène, puis choisissez le plus vite possible l’action que vous feriez en premier : A, B ou C. La première bonne réponse de chaque équipe court au tableau.',
+      rule: 'Regardez la scène, puis choisissez le plus vite possible l’action que vous feriez en premier : A, B ou C. Les trois premières bonnes réponses courent au tableau et gagnent un bonus.',
       qs: [
         { sit: 3, title: 'Le partenaire souhaite construire la relation', who: 'Pierre-Louis', bloc: 'Bloc C · Organisation et négociation',
           cast: { k: 'Votre équipe', mi: 'Le partenaire' },
@@ -251,9 +251,7 @@ export const LINES = {
   /* pendant l'attente des joueurs, toutes les 30 s environ */
   lobbyMore: [
     [['P', 'Je vois encore des téléphones dans les poches. Allez, on scanne le code !'], ['M', 'Ha ha ! Plus vite on commence, plus vite on apprend.']],
-    [['P', 'Choisissez bien votre camp : Stuttgart ou Detroit, c’est pour la vie.'], ['M', 'Ha ! Pour dix minutes, Philippe. Pas pour la vie.']],
     [['M', 'Pendant que tout le monde se connecte : qui a lu le chapitre sur Daimler-Chrysler ?'], ['P', 'Moi. Deux fois. Je ne comprends toujours pas pourquoi ils ont fusionné.'], ['M', 'Ha ha ! Vous allez comprendre aujourd’hui.']],
-    [['P', 'Moi, je reste neutre. Ni Stuttgart ni Detroit : aujourd’hui, je suis Suisse.'], ['M', 'Ha ha ! L’évitement, c’est aussi un mode de gestion de conflit.']],
     [['M', 'Si le code ne fonctionne pas, demandez à votre voisin. C’est déjà du travail d’équipe.'], ['P', 'Et si votre voisin ne répond pas, c’est une culture à contexte fort.']],
     [['M', 'On attend encore quelques retardataires. Profitez-en pour choisir un pseudonyme dont vous serez fiers.'], ['P', 'Évitez « Philippe ». C’est déjà pris, et il est irremplaçable.'], ['M', 'Ha ha ! Modeste, en plus.']],
     [['P', 'Petit rappel : il n’y a pas de mauvaise réponse.'], ['M', 'Philippe… il y a des mauvaises réponses.'], ['P', 'D’accord. Mais elles sont rares. Et souvent drôles.']],
@@ -297,7 +295,6 @@ export const LINES = {
   great: [
     [['P', 'Impressionnant. Je soupçonne que quelqu’un a vraiment lu le livre.'], ['M', 'Ha ! Plusieurs, même. Bravo à tous.']],
     [['M', 'Excellent. Une équipe qui partage le même cadre de référence, c’est exactement ce qu’on cherche.'], ['P', 'Je n’ai rien à ajouter. Pour une fois.']],
-    [['P', 'C’est presque trop beau. Je soupçonne une fusion secrète entre Stuttgart et Detroit.'], ['M', 'Ha ha ! Ce serait la première fusion réussie de l’histoire de l’automobile.']],
     [['M', 'Très bien. Vous êtes passés de la formation à la performance, comme chez Tuckman.'], ['P', 'Tuckman serait fier. Moi aussi, un peu.']],
     [['P', 'Là, je suis inquiet. Vous êtes trop bons, ça cache quelque chose.'], ['M', 'Ha ha ! Ou alors ils ont simplement étudié, Philippe.']],
     [['M', 'Bravo. Vous avez nommé la différence au lieu de l’ignorer : c’est toute la clé.'], ['P', 'Je prends des notes. Pour mon propre cours.']],
@@ -317,7 +314,6 @@ export const LINES = {
     [['P', 'La moitié a raison, l’autre moitié a de l’assurance. Ce n’est pas pareil.'], ['M', 'Ha ! Mais c’est un excellent début de discussion.']],
     [['M', 'Résultat partagé. C’est souvent là qu’une équipe apprend le plus.'], ['P', 'Traduction : vous allez réviser.']],
     [['P', 'On dirait le conseil d’administration de 1998 : personne n’est d’accord.'], ['M', 'Ha ha ! Et on connaît la suite.']],
-    [['P', 'Moitié Stuttgart, moitié Detroit. Au moins, c’est équitable.'], ['M', 'Ha ! Équitable, oui. Efficace, pas encore.']],
     [['M', 'Quand une équipe se divise, prenez le temps de comprendre pourquoi.'], ['P', 'Ou tirez à pile ou face. Non, oubliez ce que je viens de dire.'], ['M', 'Ha ha !']],
     [['P', 'Moitié juste, moitié créatif. On appelle ça une équipe multiculturelle.'], ['M', 'Ha ha ! Et c’est justement le moment de faire circuler les points de vue.']],
     [['M', 'Partagé. Et c’est intéressant : les deux camps avaient de bons arguments.'], ['P', 'L’un des deux camps avait surtout de l’imagination.']],

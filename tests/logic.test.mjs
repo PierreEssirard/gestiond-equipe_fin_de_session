@@ -71,9 +71,9 @@ test('points : ligne de 0 à 10, l’écart compte en pourcentage du curseur', (
   assert.equal(r.pts.a, 150); assert.equal(r.pts.b, 120); assert.equal(r.pts.c, 60); assert.equal(r.pts.d, 0);
   assert.ok(r.okSet.has('a') && r.okSet.has('b') && !r.okSet.has('c'));
 });
-test('points : course, +50 au premier juste de chaque équipe', () => {
+test('points : course, +50 aux trois premières bonnes réponses (jeu individuel)', () => {
   const r = scoreRound('race', { ok: 2 }, [{ pid: 'a', v: 2, t: 1 }, { pid: 'b', v: 2, t: 2 }, { pid: 'a2', v: 2, t: 3 }], team);
-  assert.deepEqual(r.extra.firsts, ['a', 'b']);
+  assert.deepEqual(r.extra.firsts, ['a', 'b', 'a2']);
   assert.equal(r.pts.a, 200);
 });
 import { dealCards, cardForLate, matchCheck, pairsLeft, matchScore } from '../logic.js';
@@ -189,7 +189,7 @@ test('placements identiques sur tous les écrans (déterministes)', () => {
   assert.deepEqual(crowdSpot('pA', 'k'), crowdSpot('pA', 'k'));
   const L = [{ pid: 'b', team: 1 }, { pid: 'a', team: 0 }, { pid: 'c', team: 0 }];
   assert.deepEqual(finalSpots(L), finalSpots([...L].reverse())); // l'ordre d'arrivée ne change rien
-  assert.ok(finalSpots(L).a.x < 0 && finalSpots(L).b.x > 0);
+  const F = finalSpots(L); assert.equal(new Set(Object.values(F).map(f => f.x)).size, 3, 'trois places distinctes'); assert.ok(Math.abs(F.a.x + F.c.x) < 1e-9, 'rangée centrée');
 });
 test('gagnant final', () => {
   assert.equal(winner({ a: { name: 'a', team: 0, score: 300 }, b: { name: 'b', team: 1, score: 100 } }).w, 0);

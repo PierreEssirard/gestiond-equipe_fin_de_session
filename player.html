@@ -101,11 +101,11 @@ input[type=range]{width:100%;height:56px;accent-color:var(--acc)}
 <main id="m"><div class="state"><p class="mut">Connexion…</p></div></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME } from './config.js?v=41';
-import { connect } from './net.js?v=41';
-import { pruneSent, phoneMode, hash, sampleSnaps, makeClock, makeJitter } from './logic.js?v=41';
-import { genreDuPrenom } from './prenoms.js?v=41';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=41';
+import { GAME } from './config.js?v=42';
+import { connect } from './net.js?v=42';
+import { pruneSent, phoneMode, hash, sampleSnaps, makeClock, makeJitter, colorOf } from './logic.js?v=42';
+import { genreDuPrenom } from './prenoms.js?v=42';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=42';
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
 const typo = s => s.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
@@ -137,7 +137,7 @@ async function start() {
   async function boot3d() {
     if (V || booting || !want3d) return; booting = true;
     try {
-      const mod = await import('./scene.js?v=41');
+      const mod = await import('./scene.js?v=42');
       V = makeView(mod);
     } catch (e) { console.warn('3D indisponible', e); want3d = false; }
     booting = false; render(); if (V) V.sync();
@@ -185,7 +185,7 @@ async function start() {
       if (!p || !p.name) return false;
       const mine = id === pid, team = p.team ? 1 : 0, key = LOOK[p.look] ? p.look : choisirTenue(id, genreDe(p));
       looks.set(id, key);
-      R.addPerson(id, tenue(key, id), { label: mine ? 'Toi' : undefined, me: mine, color: GAME.teams[team].color });
+      R.addPerson(id, tenue(key, id), { label: mine ? 'Toi' : undefined, me: mine, color: colorOf(id) });
       return true;
     }
     function step() {
@@ -236,8 +236,8 @@ async function start() {
   }
   function renderHead() {
     if (!me || !me.name) { document.body.style.setProperty('--tc', '#1c2429'); $('me').innerHTML = ''; return; }
-    const T = GAME.teams[team()]; document.body.style.setProperty('--tc', T.color);
-    $('hd').querySelector('b').textContent = me.name + ' · ' + T.name;
+    document.body.style.setProperty('--tc', colorOf(pid));   // jeu individuel : la couleur du joueur
+    $('hd').querySelector('b').textContent = me.name;
     $('me').innerHTML = `${me.score || 0}<small> pts</small>`;
   }
   function layout(split) {
@@ -266,9 +266,8 @@ async function start() {
     m.querySelectorAll('.av button').forEach(b => b.onclick = () => { gChoisi = b.dataset.g; showG(); });
     const go = async () => {
       const name = $('nm').value.trim().replace(/\s+/g, ' ').slice(0, 18); if (!name || joining) return; joining = true;
-      const c = [0, 0]; Object.values(players).forEach(p => { if (p && p.name) c[p.team ? 1 : 0]++; });
       const g = gChoisi || genreDuPrenom(name);
-      await net.join(pid, { name, team: c[0] <= c[1] ? 0 : 1, score: 0, joined: Date.now(), ...(g ? { g } : {}) });
+      await net.join(pid, { name, team: 0, score: 0, joined: Date.now(), ...(g ? { g } : {}) });
       joining = false;
     };
     $('jn').onclick = go; $('nm').onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -290,8 +289,8 @@ async function start() {
     big(null);
     const done = (html, split = false, c = '') => { layout(split); chip(D ? c : ''); m.innerHTML = html; m.dataset.mk = ''; };
     if (!s || s.kind === 'lobby') {
-      if (D) return done(`<div class="card"><h2>Vous êtes dans la salle</h2><p class="mut">Votre équipe : <b style="color:${T.color}">${esc(T.name)}</b> · ${esc(T.tag)}. Regardez l’écran.</p></div>`, false, 'En attente du départ');
-      return done(`<div class="state"><div class="team"><span>Vous jouez pour</span><strong>${esc(T.name)}</strong><span>${esc(T.tag)}</span></div><h2>Regardez l’écran, la partie va commencer.</h2><p class="mut">Gardez cette page ouverte.</p></div>`);
+      if (D) return done(`<div class="card"><h2>Vous êtes dans la salle</h2><p class="mut">Chacun pour soi : <b style="color:${colorOf(pid)}">${esc(me.name)}</b>, visez le podium. Regardez l’écran.</p></div>`, false, 'En attente du départ');
+      return done(`<div class="state"><div class="team"><span>Chacun pour soi</span><strong>${esc(me.name)}</strong><span>Visez le podium</span></div><h2>Regardez l’écran, la partie va commencer.</h2><p class="mut">Gardez cette page ouverte.</p></div>`);
     }
     if (s.kind === 'intro') {
       if (D) return done(`<div class="card"><div class="kick">Activité ${s.act.i + 1} sur ${s.act.n}</div><h2>${esc(s.act.name)}</h2><p class="mut">${esc(s.act.rule)}</p></div>`, false, 'Écoutez la consigne');
@@ -310,7 +309,7 @@ async function start() {
     if (s.kind === 'final') {
       const { r, n } = rank();
       if (D) { done(`<div class="card"><h2>${r}<sup>e</sup> sur ${n} · ${me.score || 0} points</h2><p class="mut">Merci d’avoir joué !</p></div>`, false, 'Résultat final'); return; }
-      return done(`<div class="state"><span class="kick">Résultat final</span><div class="mega">${r}<sup style="font-size:.4em">e</sup></div><h2>sur ${n} joueurs · ${me.score || 0} points</h2><div class="team"><span>Votre équipe</span><strong>${esc(T.name)}</strong></div><p class="mut">Merci d’avoir joué ! Regardez l’écran pour le résultat des équipes.</p></div>`);
+      return done(`<div class="state"><span class="kick">Résultat final</span><div class="mega">${r}<sup style="font-size:.4em">e</sup></div><h2>sur ${n} joueurs · ${me.score || 0} points</h2><p class="mut">Merci d’avoir joué ! Regardez l’écran pour le podium.</p></div>`);
     }
     const q = s.q, mine = sent[s.key];
     if (q && q.type === 'match') return renderMatch(s, q, T, D, done);

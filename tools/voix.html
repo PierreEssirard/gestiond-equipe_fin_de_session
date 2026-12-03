@@ -63,9 +63,9 @@ li button{min-height:32px;padding:4px 10px;font-size:13px;background:#2a353a;col
   <ol id="list"></ol>
 </main>
 <script type="module">
-import { GAME, LINES, ELEVEN, voiceSettings, ttsText, tagged } from '../config.js?v=41';
-import { allLines, keyFor, spoken } from '../voices.js?v=41';
-import { JEU } from './voix-jeu.js?v=41';   // jeu d'acteur de chaque réplique (balises), pour v4 et v3
+import { GAME, LINES, ELEVEN, voiceSettings, ttsText, tagged } from '../config.js?v=42';
+import { allLines, keyFor, spoken } from '../voices.js?v=42';
+import { JEU } from './voix-jeu.js?v=42';   // jeu d'acteur de chaque réplique (balises), pour v4 et v3
 const $ = id => document.getElementById(id);
 const lines = allLines(GAME, LINES).map(l => ({ ...l, key: keyFor(l.who, l.text) }));
 const WHO = { N: 'Narrateur', M: 'Mélanie', P: 'Philippe', k: 'Klaus', mi: 'Mike' };
@@ -132,6 +132,9 @@ $('go').onclick = () => run(lines.map((l, i) => i).filter(i => !clips.has(lines[
 $('list').addEventListener('click', e => { const b = e.target.closest('[data-play]'); if (b) new Audio(URL.createObjectURL(new Blob([clips.get(lines[+b.dataset.play].key)], { type: 'audio/mpeg' }))).play(); });
 /* pilotage sans saisir la clé dans le champ : voixGenerate(clé) génère tout ce qui manque, voixStatus() donne l'avancement */
 window.voixGenerate = k => { KEY = k; return run(lines.map((l, i) => i).filter(i => !clips.has(lines[i].key))); };
+/* voixGenerateMissing(clé) : seulement les répliques qui n'ont pas encore de clip dans le dépôt (le zip ne contient qu'elles) */
+window.voixGenerateMissing = async k => { const have = new Set(await fetch('../voix/index.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).catch(() => []));
+  KEY = k; return run(lines.map((l, i) => i).filter(i => !have.has(lines[i].key) && !clips.has(lines[i].key))); };
 window.voixStatus = () => ({ ...state, ready: clips.size, total: lines.length, log: $('log').textContent.slice(-300) });
 /* auditions : la première réplique d'un personnage, dite par plusieurs voix ; « Choisir » remplace sa voix */
 window.voixAudition = async (k, who, voices) => {

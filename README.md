@@ -1,7 +1,7 @@
 # Choc des cultures : le jeu de l'équipe Charlie (GIN761)
 
 Jeu interactif de 10 minutes pour la fin de votre présentation sur *Management interculturel* (O. Meier).
-L'écran du projecteur montre une salle de classe en 3D. Les élèves scannent un QR code, rejoignent l'équipe **Stuttgart** (Daimler) ou l'équipe **Detroit** (Chrysler) et répondent sur leur téléphone. Leur avatar bouge dans la salle selon leurs réponses, et Mélanie Cloutier et Philippe Joly commentent à voix haute.
+L'écran du projecteur montre une salle de classe en 3D. Les élèves scannent un QR code, jouent **chacun pour soi** et répondent sur leur téléphone. Leur avatar bouge dans la salle selon leurs réponses, et Mélanie Cloutier et Philippe Joly commentent à voix haute.
 
 ## Fichiers
 
@@ -159,7 +159,7 @@ de secours équivalent.
 | 1 | Les trois coins | Situation 1 · Un risque reste silencieux en réunion (Arthur, réf. B) · Situation 2 · Un commentaire est pris pour un reproche (Pierre E., réf. C) | Choix A, B ou C, l'avatar va dans le coin choisi. 45 s de vote |
 | 2 | La ligne humaine | Nombre de dimensions fondatrices d'Hofstede (4, diapo 5) · Nombre de niveaux d'intégration dans le cas Daimler–Chrysler (3, diapo 17) | Curseur de 0 à 10, l'avatar se place sur la ligne |
 | 3 | Vrai ou faux | Les dimensions d'Hofstede décrivent chaque personne (faux, diapo 5) · Modèle ethnocentrique : le siège diffuse ses méthodes (vrai, diapo 11) | Vrai = l'avatar se lève, faux = il reste assis |
-| 4 | La course au tableau | Situation 3 · Le partenaire souhaite construire la relation (Pierre-Louis, réf. A) · Situation 4 · Un message ambigu à distance (Malcom, réf. B) | Scène jouée par deux personnages, puis choix A, B ou C : l'avatar va dans la zone choisie, la première bonne réponse de chaque équipe court au tableau |
+| 4 | La course au tableau | Situation 3 · Le partenaire souhaite construire la relation (Pierre-Louis, réf. A) · Situation 4 · Un message ambigu à distance (Malcom, réf. B) | Scène jouée par deux personnages, puis choix A, B ou C : l'avatar va dans la zone choisie, les trois premières bonnes réponses courent au tableau |
 | 5 | Le podium éclair | Méthode attribuée à Chrysler (diapo 16) · « Coopérer » selon Thomas–Kilmann (diapo 18) | Deux questions de 15 s à points doubles dans les quatre coins, puis les trois meilleurs montent ensemble sur le podium, confettis, et le mot de fin enchaîne tout seul |
 
 Pour chaque situation, le narrateur lit la situation et la question (après la scène, pour la course), puis les profs
@@ -167,9 +167,10 @@ commentent pendant le vote. Au résultat, l'écran montre la réponse de référ
 choix et le pourcentage de la classe : la personne qui présente enchaîne avec son explication, puis appuie sur Suivant.
 
 **Points** : bonne réponse ou réponse de référence 100 + bonus de vitesse jusqu'à 50 · réponse défendable (par exemple
-« utile, mais trop tard ») 40 · ligne humaine : jusqu'à 150 selon l'écart · course : +50 au premier juste de chaque
-équipe · podium éclair : points doubles.
-Le score d'équipe est la **moyenne** par joueur, pour que des équipes de tailles différentes restent comparables.
+« utile, mais trop tard ») 40 · ligne humaine : jusqu'à 150 selon l'écart · course : +50 aux trois premières bonnes
+réponses · podium éclair : points doubles.
+Le jeu est **individuel** : chaque joueur a sa couleur, l'écran affiche le joueur en tête, et le classement final
+désigne le gagnant.
 
 ## 6. Modifier le contenu
 
