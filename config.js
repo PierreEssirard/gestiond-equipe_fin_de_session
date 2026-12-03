@@ -163,42 +163,43 @@ export const GAME = {
   closing: 'Comment saurons-nous que nous avons tous compris la même décision ?'
 };
 
-/* ---------- Voix ElevenLabs (générées à l'avance par tools/generer-voix.mjs) ----------
-   Remplacez les identifiants par des voix françaises ou québécoises de la Voice Library
-   d'ElevenLabs (bouton « Add to my voices », puis copiez le « Voice ID »).
-   Par défaut : voix standard d'ElevenLabs, qui parlent français avec le modèle multilingue. */
+/* ---------- Voix ElevenLabs (tools/voix.html, modèle Eleven v4) ----------
+   Profs québécois de la bibliothèque ElevenLabs, narrateur dynamique, Klaus et Mike avec un accent (balise).
+   Le jeu d'acteur de chaque réplique (rires, ton taquin, surprise…) est écrit dans tools/voix-jeu.txt. */
 export const ELEVEN = {
-  model: 'eleven_v3',   // v3 : intonation plus naturelle, vrais rires ([laughs]) au lieu de « Ha ha » lus
+  model: 'eleven_v4',   // v4 : le plus expressif, avec les balises de jeu ([laughs], [mischievously]…)
   voices: {
-    N: '3hviE7nONcivv0HJiYKo',  // narrateur : voix conçue, français standard sans accent (Voice Design)
-    M: 'By8JYBR318pkS66woKw6',  // Mélanie Cloutier : voix conçue, français standard, posée et claire
-    P: '0LdaC3Mnoysn5aLaXVz8',  // Philippe Joly : voix conçue, français standard, chaleureuse et taquine
-    k: 'onwK4e9ZLuTAKqWW03F9',  // Klaus (Daniel, ton autoritaire)
-    mi: 'CwhRBWXzGAHq8TQ4Fs17'  // Mike (Roger)
+    N: 'ctilxqiD5xHFsAqEwjvS',  // narrateur : Grégory, voix française jeune et dynamique
+    M: 'noFfZd5hWSczK22nwc12',  // Mélanie Cloutier : Julie, voix québécoise chaleureuse et très expressive
+    P: 'SiR4zZ1flVz0NT6S7XGX',  // Philippe Joly : Darren, voix québécoise d'homme dans la cinquantaine
+    k: 'onwK4e9ZLuTAKqWW03F9',  // Klaus (Daniel, avec un accent allemand demandé par balise)
+    mi: 'CwhRBWXzGAHq8TQ4Fs17'  // Mike (Roger, avec un accent américain demandé par balise)
   },
   settings: {
-    default: { stability: 0.45, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true },
-    N: { stability: 0.6, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true },
-    P: { stability: 0.35, similarity_boost: 0.8, style: 0.55, use_speaker_boost: true }
+    default: { stability: 0.35, similarity_boost: 0.8 },   // stabilité basse : plus d'expression
+    N: { stability: 0.5, similarity_boost: 0.8 }
   },
   /* réglages particuliers : le cri de Philippe, très expressif ; « Babillage ! » lancé en majuscules
      pour un vrai coup de gueule (say = texte envoyé à ElevenLabs à la place de la réplique) */
   lineSettings: [
-    { who: 'P', match: /^YOUHOU/, settings: { stability: 0.2, similarity_boost: 0.75, style: 0.9, use_speaker_boost: true } },
-    { who: 'P', match: /^Babillage/, say: 'BABILLAGE !', settings: { stability: 0.3, similarity_boost: 0.8, style: 0.8, use_speaker_boost: true } }
+    { who: 'P', match: /^YOUHOU/, settings: { stability: 0.2, similarity_boost: 0.75 } },
+    { who: 'P', match: /^Babillage/, say: 'BABILLAGE !', settings: { stability: 0.25, similarity_boost: 0.8 } }
   ]
 };
 const lineSet = (who, text) => ELEVEN.lineSettings.find(x => x.who === who && x.match.test(text)) || {};
 const V3 = () => ELEVEN.model === 'eleven_v3';
+/* modèles qui jouent les balises entre crochets au lieu de les lire */
+export const tagged = (model = ELEVEN.model) => /^eleven_v[34]/.test(model);
 export const voiceSettings = (who, text) => {
   const st = lineSet(who, text).settings || ELEVEN.settings[who] || ELEVEN.settings.default;
   return V3() ? { ...st, stability: st.stability < .3 ? 0 : st.stability > .75 ? 1 : .5 } : st;   // v3 n'accepte que 0, 0,5 ou 1
 };
 export const voiceText = (who, text) => lineSet(who, text).say || null;   // null : le texte normal (spoken)
-/* texte envoyé à ElevenLabs : avec v3, « Ha ! », « Ha ha ha ! » deviennent un vrai rire */
+/* texte envoyé à ElevenLabs : avec v3 et v4, « Ha ! », « Ha ha ha ! » deviennent un vrai rire
+   (le jeu d'acteur complet de chaque réplique est dans tools/voix-jeu.js, prioritaire) */
 export const ttsText = (who, text, plain) => {
   const t = voiceText(who, text) || plain;
-  if (!V3()) return t;
+  if (!tagged()) return t;
   return t.replace(/^(?:Ha(?: ha)*\s*!\s*)/i, '[laughs] ').replace(/\s+Ha(?: ha)*\s*!/g, ' [laughs]').trim();
 };
 

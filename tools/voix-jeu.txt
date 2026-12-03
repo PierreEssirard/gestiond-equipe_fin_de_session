@@ -1,0 +1,225 @@
+# Jeu d'acteur des répliques pour ElevenLabs v4 (balises entre crochets, en anglais, placées devant les mots qu'elles colorent).
+# Une ligne par réplique : personnage + numéro (dans l'ordre de allLines), une tabulation, puis le texte joué.
+# Le texte doit garder les mots de la réplique : tools/voix-jeu.mjs le vérifie et écrit tools/voix-jeu.js.
+P1	[mischievously] Tout le monde est d’accord ? [short pause] Parfait : personne n’a rien dit.
+P2	[dramatically] À reprendre. [pause] Deux mots… et voilà deux équipes en guerre.
+P3	[surprised] Trois niveaux ? [mischievously] Chez Daimler, ils auraient écrit une norme pour chacun.
+P4	[proudly] Moi, en négociation, j’envoie le contrat… [chuckles] et je pars en vacances.
+P5	[casually] Ça devrait aller pour demain.
+P6	[innocently] Ça devrait aller.
+P7	[excited] Tabarouette, c’est la finale ! [shouting] Points doubles !
+P8	[mischievously] Profitez-en. Sont vilains étudiants… [warmly] mais aujourd’hui, on vous fait confiance.
+P9	[excited] Tabarouette, de vraies situations de projet ! [reassuring] Ici, pas de piège : seulement des choix.
+P10	[excited] Tabarouette, des chiffres ! [conspiratorially] Si vous n’avez aucune idée, visez le milieu. [short pause] [dryly] Ça marche rarement.
+P11	[firmly] Vrai ou faux. Simple, rapide… sans appel.
+P12	[excited] Tabarouette, une course ! [urgently] Soyez rapides : ici, la vitesse compte aussi.
+P13	[energetic] Dernière épreuve : tout le monde debout. [excited] Tabarouette, ça va bouger !
+P14	[teasing] Je vois encore des téléphones dans les poches. [encouraging] Allez, on scanne le code !
+P15	[dramatically] Choisissez bien votre camp : Stuttgart ou Detroit… c’est pour la vie.
+P16	[proudly] Moi. Deux fois. [sighs] Je ne comprends toujours pas pourquoi ils ont fusionné.
+P17	[solemnly] Moi, je reste neutre. Ni Stuttgart ni Detroit… [chuckles] aujourd’hui, je suis Suisse.
+P18	[mischievously] Et si votre voisin ne répond pas… c’est une culture à contexte fort.
+P19	[mock serious] Évitez Philippe. C’est déjà pris… [proudly] et il est irremplaçable.
+P20	[warmly] Petit rappel : il n’y a pas de mauvaise réponse.
+P21	[sheepishly] D’accord. Mais elles sont rares. [chuckles] Et souvent drôles.
+P22	[clears throat] Rien que vous n’auriez dû connaître… disons.
+P23	[storytelling] J’ai demandé un café allemand et un café américain. [short pause] [dryly] J’ai reçu un thé.
+P24	[impatient] Allez, on se décide. [teasing] Même un comité allemand aurait déjà voté.
+P25	[amused] Je vois des gens qui changent d’avis. [curious] C’est ça, la flexibilité culturelle ?
+P26	[urgently] Le chrono tourne. [teasing] Un Américain aurait déjà répondu deux fois.
+P27	[encouraging] Si vous hésitez, choisissez avec confiance. [chuckles] Au pire, vous aurez tort avec style.
+P28	[whispers] Je ne dis rien. [mischievously] Mais je regarde.
+P29	[friendly] Petite pression amicale : votre note n’en dépend pas. [short pause] [mischievously] Enfin… presque pas.
+P30	[impressed] Ça réfléchit fort dans la salle. [whispers] J’entends presque les neurones.
+P31	[confidently] Moi, je relis toujours. [sheepishly] Surtout quand je me suis déjà trompé.
+P32	[dramatically] Je sens une grande tension dans la salle. [warmly] C’est beau, l’engagement.
+P33	[conspiratorially] Si votre voisin répond très vite, ne le copiez pas. [whispers] Il bluffe peut-être.
+P34	[thoughtfully] Mon premier réflexe, c’est toujours de manger. [sighs] Ça ne m’aide pas beaucoup ici.
+P35	[nostalgic] Ça me rappelle mes réunions du lundi matin : [sighs] beaucoup de réflexion… peu de décisions.
+P36	[impressed] Impressionnant. [suspicious] Je soupçonne que quelqu’un a vraiment lu le livre.
+P37	[satisfied] Je n’ai rien à ajouter. [chuckles] Pour une fois.
+P38	[amazed] C’est presque trop beau. [suspicious] Je soupçonne une fusion secrète entre Stuttgart et Detroit.
+P39	[proudly] Tuckman serait fier. [softly] Moi aussi, un peu.
+P40	[mock worried] Là, je suis inquiet. Vous êtes trop bons… [suspicious] ça cache quelque chose.
+P41	[impressed] Je prends des notes. [chuckles] Pour mon propre cours.
+P42	[excited] Regardez-moi cette synergie ! [laughs] Daimler et Chrysler auraient payé cher pour ça.
+P43	[impressed] Je n’aurais pas dit mieux. [short pause] Alors je ne dis rien.
+P44	[mock grumpy] Si ça continue… je vais devoir vous mettre une bonne note.
+P45	[sheepishly] Moi, je n’ai rien vérifié. [chuckles] Mais j’ai eu de la chance.
+P46	[trembling voice] Franchement, je suis ému. [happy] Vous avez écouté en classe.
+P47	[innocently] Moi, je n’ai rien vu. [whispers] Mais je fais semblant depuis le début.
+P48	[excited] Bravo ! [laughs] Même le service des ressources humaines de Chrysler n’aurait pas trouvé.
+P49	[suspicious] L’autre moitié regardait son téléphone pour autre chose que le jeu… à mon avis.
+P50	[amused] Moitié-moitié. On dirait une fusion entre égaux : [sarcastic] ça a l’air bien sur papier.
+P51	[proudly] Moi, je les dis toujours. [sheepishly] C’est d’ailleurs ce qu’on me reproche.
+P52	[sighs] On dirait une réunion sans ordre du jour : tout le monde parle… personne ne décide.
+P53	[teasing] La moitié a raison, l’autre moitié a de l’assurance. [short pause] Ce n’est pas pareil.
+P54	[dryly] Traduction : vous allez réviser.
+P55	[amused] On dirait le conseil d’administration de 1998 : [chuckles] personne n’est d’accord.
+P56	[diplomatically] Moitié Stuttgart, moitié Detroit. Au moins, c’est équitable.
+P57	[mischievously] Ou tirez à pile ou face. [quickly] Non, oubliez ce que je viens de dire.
+P58	[amused] Moitié juste, moitié créatif. [chuckles] On appelle ça une équipe multiculturelle.
+P59	[dryly] L’un des deux camps avait surtout de l’imagination.
+P60	[diplomatically] Ni bon ni mauvais. [chuckles] On appelle ça un résultat très canadien.
+P61	[mischievously] Et si votre voisin s’est trompé aussi… regardez le mien.
+P62	[sighs] Bon. On ne va pas se mentir… ce n’était pas votre meilleure.
+P63	[encouraging] Difficile, oui. [firmly] Impossible, non.
+P64	[teasing] Même Daimler-Chrysler a fait mieux. [dramatically] Et ils ont perdu vingt-neuf milliards.
+P65	[chuckles] Ça, je confirme. Personne n’a eu peur.
+P66	[pained] Ouch. [whispers] Je vais faire comme si je n’avais rien vu.
+P67	[dryly] Voilà. Et c’est aussi pour ça que l’examen existe.
+P68	[reassuring] Celle-là, même Hofstede l’aurait ratée. [hesitant] Enfin… peut-être pas.
+P69	[sarcastic] Je constate que l’ethnocentrisme se porte bien dans cette salle.
+P70	[sheepishly] Je reconnais. Ce n’était pas fameux.
+P71	[surprised] Deux semaines ? [chuckles] Moi, je ne me souviens déjà plus de la question.
+P72	[thoughtfully] Hum. [sheepishly] Je crois qu’on a trouvé la question piège sans le vouloir.
+P73	[confessing] Les miens aussi. [chuckles] Je dis encore tabernouche en réunion.
+P74	[exhales] Bon, on respire. Ce n’est qu’un jeu. [dryly] Et une session complète.
+P75	[loudly] Allô ? Il y a quelqu’un ? [shouting] Réveillez-vous !
+P76	[sighs] Fin de session. [amused] Je reconnais l’odeur du café froid.
+P77	[whispers] Silence radio. [mischievously] Un vrai réflexe de culture à contexte fort.
+P78	[mischievously] Ou réveillez votre voisin. [softly] Gentiment.
+P79	[surprised] Personne ? Même pas une réponse au hasard ? [dramatically] Je suis déçu.
+P80	[excited] Tabarouette, bravo à nos trois champions !
+P81	[suspicious] Je vois des téléphones qui chauffent… [shouting] Cré-ache, arrête d’utiliser Claude !
+P82	[shouting] Plus que trente secondes ! Trouvez votre miroir dans l’autre équipe !
+P83	[shouting] Tout le monde s’assoit !
+P84	[excited] [shouting] Youhouuuuuuuuuu !!!
+P85	[excited] Je ne me calme jamais quand mes étudiants ont raison !
+P86	[shouting] BABILLAGE !
+P87	[excited] Tabarouette, regardez-moi ça courir ! [laughs] On se croirait aux Jeux olympiques.
+P88	[amazed] Tabarouette ! Vous avez fusionné mieux que Daimler et Chrysler en neuf ans.
+P89	[impressed] Tabarouette, la moitié de la fusion est faite. [chuckles] C’est déjà plus que Daimler-Chrysler.
+P90	[sighs] Tabarouette… [amused] On dirait la première réunion entre Stuttgart et Detroit.
+P91	[mock grumpy] Sont vilains étudiants… [warmly] mais ce sont mes vilains étudiants préférés.
+M1	[laughs] Justement, Philippe… [warmly] un silence, ce n’est pas un accord.
+M2	[chuckles] Avant de juger, on vérifie ce que l’autre voulait dire.
+M3	[jumping in] [laughs] Et chez Chrysler, ils les auraient confiés à un sous-traitant.
+M4	[laughs] [teasing] Et le partenaire signe avec quelqu’un d’autre.
+M5	[chuckles] Philippe… ça veut dire oui, ou ça veut dire peut-être ?
+M6	[excited] Tout se joue maintenant. [focused] Répondez vite, mais lisez bien.
+M7	[warmly] Bonjour à tous ! Sortez vos téléphones et scannez le code : [playfully] pour une fois, c’est permis.
+M8	[laughs] Il plaisante. [short pause] [unsure] Enfin, je crois.
+M9	[thoughtfully] Et parfois plusieurs réactions raisonnables. [warmly] L’important, c’est de savoir pourquoi vous commencez par celle-là.
+M10	[gently] Une estimation, ça se justifie. Pensez à ce que vous avez vu dans notre présentation.
+M11	[laughs] Ne l’écoutez pas ! [warmly] Fiez-vous plutôt à votre cours.
+M12	[seriously] Lisez bien la phrase : un seul mot peut tout changer.
+M13	[intrigued] Observez bien la scène : ce qui n’est pas dit compte autant que ce qui l’est.
+M14	[conspiratorially] Lisez bien votre consigne secrète, et écoutez comment les autres parlent : [whispers] c’est là qu’est l’indice.
+M15	[laughs] Plus vite on commence, plus vite on apprend !
+M16	[laughs] Pour dix minutes, Philippe. [teasing] Pas pour la vie.
+M17	[curious] Pendant que tout le monde se connecte : qui a lu le chapitre sur Daimler-Chrysler ?
+M18	[laughs] Vous allez comprendre aujourd’hui.
+M19	[laughs] L’évitement… c’est aussi un mode de gestion de conflit.
+M20	[helpfully] Si le code ne fonctionne pas, demandez à votre voisin. [cheerfully] C’est déjà du travail d’équipe.
+M21	[patiently] On attend encore quelques retardataires. [playfully] Profitez-en pour choisir un pseudonyme dont vous serez fiers.
+M22	[laughs] [sarcastic] Modeste, en plus.
+M23	[sighs] Philippe… [firmly] il y a des mauvaises réponses.
+M24	[reassuring] Le jeu reprend notre présentation : Hofstede, Hall, Thomas–Kilmann. Rien que vous ne connaissiez déjà.
+M25	[laughs] Le compromis, Philippe. [teasing] Personne n’est content… mais tout le monde boit.
+M26	[chuckles] Pas sûr. [dryly] Il leur faudrait d’abord un rapport de quatre-vingts pages.
+M27	[seriously] Ne vous fiez pas à la foule : la bonne réponse n’est pas toujours la plus populaire.
+M28	[laughs] Disons que c’est permis.
+M29	[thoughtfully] Pensez au contexte, pas seulement aux mots. [warmly] Edward Hall serait fier de vous.
+M30	[laughs] Ce n’est pas une méthode que je recommande.
+M31	[encouraging] Vous pouvez en discuter entre vous. [playfully] Dans une équipe, on a le droit de se parler.
+M32	[laughs] Elle n’en dépend pas du tout, [reassuring] rassurez-vous.
+M33	[calmly] Prenez une seconde pour relire la question. La réponse est souvent dans un détail.
+M34	[chuckles] Ou c’est le chrono.
+M35	[earnestly] Rappelez-vous : comprendre l’autre culture, ce n’est pas l’adopter. [short pause] C’est la décoder.
+M36	[laughs] Ou il a simplement étudié.
+M37	[urgently] Encore quelques secondes. [calmly] Fiez-vous à votre raisonnement, pas à votre premier réflexe.
+M38	[chuckles] Sauf qu’ici, le chrono décide pour vous.
+M39	[laughs] Plusieurs, même ! [happy] Bravo à tous.
+M40	[delighted] Excellent ! Une équipe qui partage le même cadre de référence, c’est exactement ce qu’on cherche.
+M41	[laughs] Ce serait la première fusion réussie de l’histoire de l’automobile.
+M42	[proudly] Très bien ! Vous êtes passés de la formation à la performance, comme chez Tuckman.
+M43	[laughs] Ou alors ils ont simplement étudié, Philippe.
+M44	[warmly] Bravo. Vous avez nommé la différence au lieu de l’ignorer : c’est toute la clé.
+M45	[chuckles] Trente-six milliards, pour être exacte.
+M46	[delighted] Belle réponse d’équipe : diverse… mais alignée.
+M47	[laughs] Une première !
+M48	[laughs] Heureusement, ce n’est pas lui qui corrige.
+M49	[impressed] Superbe ! Vous avez vérifié avant de décider : exactement ce que recommande Meier.
+M50	[laughs] Ne pleure pas, Philippe… [comforting] il reste des questions.
+M51	[impressed] Très belle lecture de la situation. Vous avez vu ce qui n’était pas dit.
+M52	[laughs] Surtout pas eux, en fait.
+M53	[diplomatically] La moitié de la classe a compris. [playfully] L’autre moitié, on en reparle en révision.
+M54	[chuckles] C’est exactement le cas Daimler-Chrysler.
+M55	[curious] Petite question pour vous : [softly] avez-vous osé dire les vraies choses à votre équipe ?
+M56	[laughs] C’est vrai.
+M57	[chuckles] Pensez à votre animateur de réunion.
+M58	[laughs] Mais c’est un excellent début de discussion.
+M59	[thoughtfully] Résultat partagé. C’est souvent là qu’une équipe apprend le plus.
+M60	[laughs] Et on connaît la suite…
+M61	[chuckles] Équitable, oui. [dryly] Efficace, pas encore.
+M62	[calmly] Quand une équipe se divise, prenez le temps de comprendre pourquoi.
+M63	[laughs] Ha ha ha !
+M64	[laughs] Et c’est justement le moment de faire circuler les points de vue.
+M65	[intrigued] Partagé. Et c’est intéressant : les deux camps avaient de bons arguments.
+M66	[laughs] Poli, raisonnable… et un peu indécis.
+M67	[kindly] Ceux qui se sont trompés : regardez la réponse de référence, puis celle de votre voisin.
+M68	[reassuring] Ce n’est pas un échec, c’est un apprentissage. [warmly] On relira ce chapitre ensemble.
+M69	[sympathetic] Celle-là était difficile, je vous l’accorde.
+M70	[laughs] Ne le prenez pas mal… [warmly] il dit ça avec affection.
+M71	[amused] Au moins, la sécurité psychologique est là : personne n’a eu peur de se tromper.
+M72	[laughs] Moi, j’ai tout vu. [teasing] On en reparle au prochain cours.
+M73	[reassuring] Ce n’est pas grave : c’est justement pour ça qu’on fait l’exercice.
+M74	[chuckles] Non… lui l’aurait réussie.
+M75	[laughs] C’est normal : c’est pour ça qu’on l’étudie.
+M76	[calmly] Pas de panique. Un conflit bien géré commence par reconnaître l’erreur.
+M77	[reassuring] Pas grave : on essaie deux semaines, puis on ajuste. [cheerfully] Comme dans notre présentation.
+M78	[chuckles] Elle n’était pas piège. [gently] Mais elle demandait de bien lire.
+M79	[sympathetic] Beaucoup d’erreurs, et c’est normal : nos réflexes culturels sont forts.
+M80	[laughs harder] Ça, ce n’est pas culturel… [teasing] c’est toi.
+M81	[laughs] [sarcastic] Il est très rassurant, comme toujours.
+M82	[chuckles] Le Wi-Fi a peut-être plus de retard que vous.
+M83	[surprised] Personne n’a répondu. [amused] Silence culturel, ou silence de fin de session ?
+M84	[laughs] Ou alors c’est le réseau. [cheerfully] Essayons la suivante.
+M85	[surprised] Personne ? [helpfully] Vérifiez votre connexion, on continue.
+M86	[chuckles] Le hasard, ce n’est pas une stratégie. [resigned] Mais c’est mieux que rien.
+M87	[laughs] [excited] Applaudissez-les bien fort !
+M88	[laughs harder] Il vous a à l’œil, [teasing] je vous préviens.
+M89	[laughs harder] Philippe, on se calme ! Il reste encore des questions !
+M90	[laughs] C’est bien la première fois qu’on court vers le tableau dans mon cours.
+M91	[laughs] Parce que vous avez écouté l’autre avant de le juger. [warmly] C’est toute la leçon.
+M92	[chuckles] Décoder la culture de l’autre, ça s’apprend. [teasing] Et ça prend plus que soixante secondes.
+M93	[laughs] Exactement : sans décoder la culture de l’autre, la fusion échoue.
+M94	[warmly] Bravo à tous ! Une belle démonstration de ce que la diversité apporte quand elle est bien gérée.
+M95	[laughs] Il ne le dira qu’une fois. [warmly] Merci à l’équipe Charlie !
+N1	[excited] Bienvenue dans Choc des cultures ! [warmly] Scannez le code à l’écran avec votre téléphone pour rejoindre la partie.
+N2	[enthusiastic] Activité 1 : Les trois coins ! [clearly] Deux situations de projet. Choisissez l’action que vous feriez en premier : votre avatar va dans le coin A, B ou C. 45 secondes de vote, puis le résultat et l’explication.
+N3	[intrigued] Situation 1. Un risque reste silencieux en réunion. [storytelling] Après une revue d’essais, Sam dit en privé avoir repéré un risque. Sam a hésité à contredire la responsable en réunion. [curious] Quelle action faites-vous en premier ?
+N4	[confident] Réponse de référence : B. Vérifier le risque maintenant, puis organiser un tour des objections.
+N5	[intrigued] Situation 2. Un commentaire est pris pour un reproche. [storytelling] Une équipe écrit : à reprendre, sur un plan. L’autre pense que tout son travail est rejeté et veut faire remonter le conflit. [curious] Vous coordonnez les deux équipes : que faites-vous d’abord ?
+N6	[confident] Réponse de référence : C. Demander quel point bloque et confirmer le critère attendu.
+N7	[enthusiastic] Activité 2 : La ligne humaine ! [clearly] Répondez avec le curseur de votre téléphone : votre avatar se place sur la ligne. Plus vous êtes proche, plus vous gagnez.
+N8	[curious] Pour comparer les cultures, combien de dimensions fondatrices d’Hofstede Meier présente-t-il ?
+N9	[confident] La réponse était 4 dimensions.
+N10	[curious] Cas Daimler–Chrysler : combien de niveaux d’intégration faut-il travailler pour réussir un rapprochement ?
+N11	[confident] La réponse était 3 niveaux.
+N12	[enthusiastic] Activité 3 : Vrai ou faux ! [clearly] Vrai : votre avatar se lève. Faux : il reste assis. 15 secondes par affirmation.
+N13	[curious] Vrai ou faux ? Les dimensions d’Hofstede décrivent la façon de travailler de chaque personne d’un pays.
+N14	[dramatically] C’était faux !
+N15	[curious] Vrai ou faux ? Dans le modèle ethnocentrique, le siège diffuse surtout ses propres méthodes à ses filiales.
+N16	[happy] C’était vrai !
+N17	[enthusiastic] Activité 4 : La course au tableau ! [clearly] Regardez la scène, puis choisissez le plus vite possible l’action que vous feriez en premier : A, B ou C. La première bonne réponse de chaque équipe court au tableau.
+N18	[intrigued] Situation 3. Le partenaire souhaite construire la relation. [storytelling] Votre équipe doit revoir le contrat d’ici vendredi. Le partenaire veut d’abord parler de la coopération et rencontrer l’équipe technique. [curious] Quelle première réponse proposez-vous ?
+N19	[confident] Réponse de référence : A. Proposer un échange sur la coopération et fixer une revue des clauses avec les décideurs.
+N20	[intrigued] Situation 4. Un message ambigu à distance. [storytelling] À 16 heures, un collègue écrit : Ça devrait aller pour demain. Un autre site s’apprête à réserver une équipe pour les essais. [curious] Comment réagissez-vous avant qu’il engage ses ressources ?
+N21	[confident] Réponse de référence : B. Vérifier le livrable, l’heure, le blocage éventuel et la confirmation.
+N22	[excited] Activité 5 : Le podium éclair ! [clearly] Deux dernières questions, 15 secondes chacune… [excited] points doubles ! [clearly] Votre avatar va dans le coin A, B, C ou D. Ensuite, les trois meilleurs joueurs montent sur le podium.
+N23	[curious] Dans le cas raconté par Meier, quelle méthode est attribuée à Chrysler ?
+N24	[confident] Bonne réponse : B, La flexibilité et les réponses rapides.
+N25	[curious] Deux sites se disputent un équipement. Pour Thomas–Kilmann, coopérer, c’est…
+N26	[confident] Bonne réponse : C, Refaire le calendrier à partir des besoins des deux sites.
+N27	[excited] Égalité parfaite ! La fusion est réussie !
+N28	[excited] Stuttgart remporte la partie !
+N29	[excited] Detroit remporte la partie !
+N30	[dramatically] Le podium !
+N31	[urgently] Dix secondes !
+k1	[strong German accent] [firmly] Voici le contrat. On doit revoir les clauses d’ici vendredi.
+k2	[strong German accent] [satisfied] Parfait ! Je réserve l’équipe d’essais pour demain matin.
+mi1	[strong American accent] [friendly] Avant les clauses, j’aimerais rencontrer votre équipe technique.
+mi2	[strong American accent] [curious] Comment nos équipes vont-elles travailler ensemble ?
+mi3	[strong American accent] [casually] Ça devrait aller pour demain.

@@ -334,11 +334,19 @@ test('instantanés : le saut et le rire passent aux téléphones', () => {
 });
 import { voiceSettings, voiceText } from '../config.js';
 import { readFileSync, existsSync } from 'node:fs';
+import { JEU } from '../tools/voix-jeu.js';
+test('voix : chaque réplique a son jeu d’acteur pour ElevenLabs v4 (balises en mots simples)', () => {
+  for (const l of allLines(GAME, LINES)) {
+    const k = keyFor(l.who, l.text), j = JEU[k];
+    assert.ok(j, `jeu d’acteur manquant : ${l.who} « ${l.text} » (compléter tools/voix-jeu.txt puis lancer node tools/voix-jeu.mjs)`);
+    for (const t of j.match(/\[[^\]]*\]/g) || []) assert.ok(/^\[[a-z ]+\]$/i.test(t), `balise « ${t} » : des mots simples, sans trait d’union`);
+  }
+});
 test('Babillage : une seule réplique de Philippe, criée, avec son clip dans le dépôt', () => {
   assert.deepEqual(LINES.babil, [['P', 'Babillage !']]);
   assert.equal(voiceText('P', 'Babillage !'), 'BABILLAGE !');
   assert.equal(voiceText('P', 'Bonjour'), null);
-  assert.ok(voiceSettings('P', 'Babillage !').style > voiceSettings('P', 'Bonjour').style, 'plus expressif que d’habitude');
+  assert.ok(voiceSettings('P', 'Babillage !').stability < voiceSettings('P', 'Bonjour').stability, 'plus expressif que d’habitude');
   assert.ok(allLines(GAME, LINES).some(l => l.who === 'P' && l.text === 'Babillage !'), 'la réplique fait partie des voix à générer');
   const repo = JSON.parse(readFileSync(new URL('../voix/index.json', import.meta.url), 'utf8')), all = new Set(allLines(GAME, LINES).map(l => keyFor(l.who, l.text)));
   assert.ok(repo.includes(keyFor('P', 'Babillage !')), 'clip « Babillage ! » listé dans voix/index.json');

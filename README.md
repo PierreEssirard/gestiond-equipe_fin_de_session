@@ -125,11 +125,16 @@ Un narrateur lit les consignes, les questions et les réponses, puis les profs c
 
 **Voix humaines ElevenLabs.** `tools/voix.html` génère toutes les répliques avec ElevenLabs, dans le navigateur, puis
 télécharge `voix-elevenlabs.zip` à décompresser dans `voix/` (rien n'est écrit dans Firebase, la clé API n'est stockée
-nulle part). Choisissez le modèle (Eleven v3, le plus naturel, environ 15 000 crédits pour tout le jeu ; Turbo v2.5,
-deux fois moins cher), vérifiez les voix des cinq personnages (identifiants préremplis depuis `config.js`, `ELEVEN`),
-testez-les, puis générez. Avec l'offre gratuite, seules vos propres voix (Voice Design) et les voix par défaut
-passent par l'API : les voix de la bibliothèque demandent un forfait payant. Le jeu charge les voix au démarrage ;
-une réplique sans clip est lue par la synthèse vocale du navigateur.
+nulle part). Par défaut : Eleven v4, le modèle le plus expressif, avec les voix de `config.js` (`ELEVEN`) : Philippe
+(Darren, québécois), Mélanie (Julie, québécoise), le narrateur (Grégory), Klaus et Mike (accent demandé par balise).
+La section *Auditions* compare plusieurs voix sur une même réplique.
+
+**Le jeu d'acteur** de chaque réplique est écrit dans `tools/voix-jeu.txt` : des balises en anglais entre crochets,
+placées devant les mots qu'elles colorent (`[laughs]`, `[mischievously]`, `[whispers]`, `[shouting]`…). Après une
+modification, lancez `node tools/voix-jeu.mjs` : il vérifie que chaque réplique garde ses mots et écrit
+`tools/voix-jeu.js`. Avec l'offre gratuite, seules vos propres voix (Voice Design) et les voix par défaut passent par
+l'API : les voix de la bibliothèque demandent un forfait payant. Le jeu charge les voix au démarrage ; une réplique
+sans clip est lue par la synthèse vocale du navigateur.
 
 Depuis le dossier du dépôt sur votre ordinateur, vous pouvez aussi lancer
 `ELEVENLABS_API_KEY=votre_clé node tools/generer-voix.mjs` (PowerShell : `$env:ELEVENLABS_API_KEY="votre_clé"; node tools/generer-voix.mjs`),
