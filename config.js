@@ -170,7 +170,7 @@ export const ELEVEN = {
   model: 'eleven_v4',   // v4 : le plus expressif, avec les balises de jeu ([laughs], [mischievously]…)
   voices: {
     N: 'ctilxqiD5xHFsAqEwjvS',  // narrateur : Grégory, voix française jeune et dynamique
-    M: 'K7gx0ylJdff0yjM2uVQS',  // Mélanie Cloutier : Jeanne, voix québécoise claire, faite pour l'enseignement
+    M: '2CjvGoUw3yLswYUbWLpH',  // Mélanie Cloutier : Maude, voix québécoise chaleureuse et naturelle
     P: 'SiR4zZ1flVz0NT6S7XGX',  // Philippe Joly : Darren, voix québécoise d'homme dans la cinquantaine
     k: 'onwK4e9ZLuTAKqWW03F9',  // Klaus (Daniel, avec un accent allemand demandé par balise)
     mi: 'CwhRBWXzGAHq8TQ4Fs17'  // Mike (Roger, avec un accent américain demandé par balise)
