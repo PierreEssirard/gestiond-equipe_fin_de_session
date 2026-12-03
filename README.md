@@ -152,7 +152,7 @@ de secours équivalent.
 | # | Activité | Questions | Mécanique |
 |---|---|---|---|
 | 1 | Les trois coins | Situation 1 · Un risque reste silencieux en réunion (Arthur, réf. B) · Situation 2 · Un commentaire est pris pour un reproche (Pierre E., réf. C) | Choix A, B ou C, l'avatar va dans le coin choisi. 45 s de vote |
-| 2 | La ligne humaine | Année de la fusion Daimler–Chrysler (19… → 98, soit 1998, diapo 16) · Délai avant de faire le point sur une règle commune (14 jours, soit deux semaines, diapo 14) | Curseur 0-100, l'avatar se place sur la ligne |
+| 2 | La ligne humaine | Nombre de dimensions fondatrices d'Hofstede (4, diapo 5) · Nombre de niveaux d'intégration dans le cas Daimler–Chrysler (3, diapo 17) | Curseur de 0 à 10, l'avatar se place sur la ligne |
 | 3 | Vrai ou faux | Les dimensions d'Hofstede décrivent chaque personne (faux, diapo 5) · Modèle ethnocentrique : le siège diffuse ses méthodes (vrai, diapo 11) | Vrai = l'avatar se lève, faux = il reste assis |
 | 4 | La course au tableau | Situation 3 · Le partenaire souhaite construire la relation (Pierre-Louis, réf. A) · Situation 4 · Un message ambigu à distance (Malcom, réf. B) | Scène jouée par deux personnages, puis choix A, B ou C : l'avatar va dans la zone choisie, la première bonne réponse de chaque équipe court au tableau |
 | 5 | Le podium éclair | Méthode attribuée à Chrysler (diapo 16) · « Coopérer » selon Thomas–Kilmann (diapo 18) | Deux questions de 15 s à points doubles dans les quatre coins, puis les trois meilleurs montent ensemble sur le podium, confettis, et le mot de fin enchaîne tout seul |
@@ -181,8 +181,10 @@ par choix, affichée au résultat), `why` (l'explication), `who` et `bloc` (qui 
 ### La ligne humaine
 
 Chaque question a sa réponse écrite sur une diapo montrée avant le jeu : `diapo` (son numéro), `val` (la bonne position
-sur le curseur de 0 à 100) et `ans` (la réponse affichée et dite au résultat, par exemple « 1998 » quand le curseur
-demande les deux derniers chiffres). Un test vérifie qu'aucune question de la ligne n'est sans diapo.
+sur le curseur), `max` (la fin du curseur : 100 par défaut, 10 pour les petits nombres, la ligne au sol et le téléphone
+suivent) et `ans` (la réponse affichée et dite au résultat, par exemple « 4 dimensions »). Les points dépendent de
+l'écart en pourcentage du curseur : 150 pour la bonne réponse, 30 de moins par dixième d'écart. Un test vérifie
+qu'aucune question de la ligne n'est sans diapo.
 
 ### La fusion à l'aveugle
 

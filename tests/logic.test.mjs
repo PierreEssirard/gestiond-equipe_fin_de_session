@@ -66,6 +66,11 @@ test('points : ligne (plus on est proche, plus on gagne)', () => {
   assert.equal(r.pts.a, 150); assert.equal(r.pts.b, 120); assert.equal(r.pts.c, 0);
   assert.ok(r.okSet.has('b') && !r.okSet.has('c'));
 });
+test('points : ligne de 0 à 10, l’écart compte en pourcentage du curseur', () => {
+  const r = scoreRound('line', { val: 4, max: 10 }, [{ pid: 'a', v: 4 }, { pid: 'b', v: 5 }, { pid: 'c', v: 7 }, { pid: 'd', v: 10 }], team);
+  assert.equal(r.pts.a, 150); assert.equal(r.pts.b, 120); assert.equal(r.pts.c, 60); assert.equal(r.pts.d, 0);
+  assert.ok(r.okSet.has('a') && r.okSet.has('b') && !r.okSet.has('c'));
+});
 test('points : course, +50 au premier juste de chaque équipe', () => {
   const r = scoreRound('race', { ok: 2 }, [{ pid: 'a', v: 2, t: 1 }, { pid: 'b', v: 2, t: 2 }, { pid: 'a2', v: 2, t: 3 }], team);
   assert.deepEqual(r.extra.firsts, ['a', 'b']);
@@ -107,7 +112,8 @@ test('configuration : questions cohérentes', () => {
       assert.ok(q.q && q.q.length > 5, 'question vide');
       assert.ok(q.t >= 5, 'temps trop court');
       if (a.type === 'line') {
-        assert.ok(Number.isInteger(q.val) && q.val >= 0 && q.val <= 100, 'valeur de ligne hors 0-100');
+        assert.ok(q.max === undefined || (Number.isInteger(q.max) && q.max >= 5 && q.max <= 100), 'fin du curseur entre 5 et 100');
+        assert.ok(Number.isInteger(q.val) && q.val >= 0 && q.val <= (q.max || 100), 'valeur de ligne hors du curseur');
         /* la réponse doit être sur une diapo montrée avant le jeu (diapos 1 à 19), et l'explication le dit */
         assert.ok(Number.isInteger(q.diapo) && q.diapo >= 1 && q.diapo <= 19, `ligne : diapo manquante pour « ${q.q} »`);
         assert.ok(q.why.includes(`diapo ${q.diapo}`), `ligne : l'explication ne cite pas la diapo ${q.diapo}`);

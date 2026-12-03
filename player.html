@@ -101,11 +101,11 @@ input[type=range]{width:100%;height:56px;accent-color:var(--acc)}
 <main id="m"><div class="state"><p class="mut">Connexion…</p></div></main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME } from './config.js?v=39';
-import { connect } from './net.js?v=39';
-import { pruneSent, phoneMode, hash, sampleSnaps, makeClock, makeJitter } from './logic.js?v=39';
-import { genreDuPrenom } from './prenoms.js?v=39';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=39';
+import { GAME } from './config.js?v=40';
+import { connect } from './net.js?v=40';
+import { pruneSent, phoneMode, hash, sampleSnaps, makeClock, makeJitter } from './logic.js?v=40';
+import { genreDuPrenom } from './prenoms.js?v=40';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=40';
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
 const typo = s => s.replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, '\u00a0$1');
@@ -137,7 +137,7 @@ async function start() {
   async function boot3d() {
     if (V || booting || !want3d) return; booting = true;
     try {
-      const mod = await import('./scene.js?v=39');
+      const mod = await import('./scene.js?v=40');
       V = makeView(mod);
     } catch (e) { console.warn('3D indisponible', e); want3d = false; }
     booting = false; render(); if (V) V.sync();
@@ -169,7 +169,7 @@ async function start() {
     let lastBurst;
     function applyWorld(w) {
       if (!w) return; lastWorld = w;
-      R.setZones(!!w.zones?.[0], w.zones?.[1] ?? -1, w.zones?.[2] ?? undefined); R.setLine(!!w.line); R.setFlag(w.flag ?? null);
+      R.setZones(!!w.zones?.[0], w.zones?.[1] ?? -1, w.zones?.[2] ?? undefined); R.setLine(!!w.line, typeof w.line === 'number' ? w.line : 100); R.setFlag(w.flag ?? null, w.flagL ?? undefined);
       R.setPodium(!!w.podium);
       if (lastBurst === undefined) lastBurst = w.burst || 0; else if (w.burst && w.burst !== lastBurst) { lastBurst = w.burst; R.burst(); }   // confettis : seulement en direct
       if (w.screen) R.setScreen(w.screen);
@@ -346,7 +346,8 @@ async function start() {
     } else if (q.type === 'standsit') {
       h += `<div class="vf"><button class="t" data-v="true">VRAI<small>votre avatar se lève</small></button><button class="f" data-v="false">FAUX<small>votre avatar reste assis</small></button></div>`;
     } else if (q.type === 'line') {
-      h += `<div class="slider"><output id="lv">${lineVal}</output><input type="range" id="lr" min="0" max="100" step="1" value="${lineVal}"><div class="scale"><span>0</span><span>50</span><span>100</span></div><button id="lok">Valider ${lineVal}</button></div>`;
+      const LM = q.max || 100; if (lineVal > LM) lineVal = Math.round(LM / 2);   // curseur de 0 à 10 pour les petits nombres
+      h += `<div class="slider"><output id="lv">${lineVal}</output><input type="range" id="lr" min="0" max="${LM}" step="1" value="${lineVal}"><div class="scale"><span>0</span><span>${LM / 2}</span><span>${LM}</span></div><button id="lok">Valider ${lineVal}</button></div>`;
     }
     done(h, true, q.sit ? qKick(s, q) : `Question ${q.idx + 1} sur ${q.n}`);
     m.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = b.dataset.v; send(v === 'true' ? true : v === 'false' ? false : +v); });
@@ -413,7 +414,7 @@ async function start() {
 
   net.onPlayer(pid, v => { me = v; render(); });
   net.onPlayers(v => { players = v || {}; renderHead(); if (V) V.sync(); });
-  net.onState(v => { if (v && v.gid) { const p = pruneSent(sent, v.gid); if (Object.keys(p).length !== Object.keys(sent).length) { sent = p; saveSent(); } } if (state && v && state.step !== v.step) lineVal = 50; const was = state && state.phase; state = v; if (v && v.phase === 'reveal' && was !== 'reveal') try { navigator.vibrate && navigator.vibrate(80); } catch (e) { } render(); if (V) V.sync(); });
+  net.onState(v => { if (v && v.gid) { const p = pruneSent(sent, v.gid); if (Object.keys(p).length !== Object.keys(sent).length) { sent = p; saveSent(); } } if (state && v && state.step !== v.step) lineVal = Math.round((v.q && v.q.max || 100) / 2); const was = state && state.phase; state = v; if (v && v.phase === 'reveal' && was !== 'reveal') try { navigator.vibrate && navigator.vibrate(80); } catch (e) { } render(); if (V) V.sync(); });
   render();
 }
 </script>

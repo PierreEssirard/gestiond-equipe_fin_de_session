@@ -129,7 +129,7 @@ try {
     // le projecteur fait marcher Bruno à l'autre bout de la salle, en temps réel (sans dessiner, pour aller vite)
     await host.evaluate(() => { __host.R.moveTo('pB', -6.4, 5.2); window.__hist = []; window.__run = setInterval(() => { __host.R.advance(.05); const a = __host.R.people.get('pB'); __hist.push([Date.now(), a.x, a.z]); }, 50); });
     await A.evaluate(() => { window.__ph = []; window.__run = setInterval(() => { __phone.step(); const a = __phone.R.people.get('pB'); __ph.push([Date.now(), a.x, a.z, a.walking]); }, 100); });
-    await A.waitForTimeout(9000);
+    await A.waitForTimeout(11000);   // environ 9 s de marche, puis le temps que le téléphone (qui affiche le passé) voie l'arrêt
     const H = await host.evaluate(() => { clearInterval(__run); return __hist; });
     const P = await A.evaluate(() => { clearInterval(__run); return __ph; });
     const moving = P.filter((p, i) => i && Math.hypot(p[1] - P[i - 1][1], p[2] - P[i - 1][2]) > .01);

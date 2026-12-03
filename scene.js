@@ -256,7 +256,16 @@ export function createClassroom(canvas, opts = {}) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: .7 }));
     m.rotation.x = -Math.PI / 2; m.position.set(ZONES[i].x, .012, ZONES[i].z); m.receiveShadow = true; m.visible = false; scene.add(m); return m;
   });
-  const lineT = tex(2048, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6fc4f0'); gr.addColorStop(1, '#ffd34d'); g.fillStyle = gr; g.fillRect(0, 20, w, 50); g.fillStyle = '#111'; for (let v = 0; v <= 100; v += 5) { const x = 24 + v / 100 * (w - 48); g.fillRect(x - 3, 20, 6, v % 25 ? 22 : 50); } g.font = '700 46px Arial'; g.textAlign = 'center'; [0, 25, 50, 75, 100].forEach(v => g.fillText(v, 24 + v / 100 * (w - 48), 118)); });
+  /* graduation de la ligne humaine : de 0 à max (100 par défaut, 10 pour les petits nombres) */
+  const drawLine = (g, w, max) => {
+    g.clearRect(0, 0, w, 128); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6fc4f0'); gr.addColorStop(1, '#ffd34d'); g.fillStyle = gr; g.fillRect(0, 20, w, 50); g.fillStyle = '#111';
+    const step = max > 20 ? max / 20 : 1, long = max > 20 ? max / 4 : 5, lab = max > 20 ? max / 4 : 1, X = v => 24 + v / max * (w - 48);
+    const on = (v, k) => Math.abs(v / k - Math.round(v / k)) < 1e-6;
+    for (let v = 0; v <= max + 1e-6; v += step) g.fillRect(X(v) - 3, 20, 6, on(v, long) ? 50 : 22);
+    g.font = '700 46px Arial'; g.textAlign = 'center'; for (let v = 0; v <= max + 1e-6; v += lab) g.fillText(Math.round(v), X(v), 118);
+  };
+  let lineMax = 100;
+  const lineT = tex(2048, 128, (g, w) => drawLine(g, w, lineMax));
   const lineMesh = new THREE.Mesh(new THREE.PlaneGeometry(10.5, .66), new THREE.MeshStandardMaterial({ map: lineT, transparent: true, depthWrite: false }));
   lineMesh.rotation.x = -Math.PI / 2; lineMesh.rotation.z = Math.PI; lineMesh.position.set(0, .013, LINE_Z + .1); lineMesh.visible = false; scene.add(lineMesh);
   const flag = new THREE.Group(); flag.visible = false; scene.add(flag);
@@ -1089,10 +1098,15 @@ export function createClassroom(canvas, opts = {}) {
     confetti.instanceMatrix.needsUpdate = true;
   }
   function setZones(show, hi = -1, n = zoneMeshes.length) { zoneMeshes.forEach((m, i) => { m.visible = !!show && i < n; m.userData.hi = i === hi; m.material.opacity = hi < 0 || i === hi ? 1 : .3; }); }
-  function setLine(show) { lineMesh.visible = show; }
-  function setFlag(v) {
+  /* max : la graduation affichée (la position sur la ligne reste en pourcentage, de 0 à 100) */
+  function setLine(show, max = 100) {
+    lineMesh.visible = show;
+    if (show && max > 0 && max !== lineMax) { lineMax = max; const c = lineT.userData.canvas; drawLine(c.getContext('2d'), c.width, lineMax); lineT.needsUpdate = true; }
+  }
+  /* v : position en pourcentage de la ligne ; label : le nombre écrit sur le drapeau (v par défaut) */
+  function setFlag(v, label = v) {
     if (v === null || v === undefined) { flag.visible = false; return; }
-    const g = flagC.getContext('2d'); g.fillStyle = '#ffd34d'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#111'; g.font = '800 110px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v, 128, 86); flagT.needsUpdate = true;
+    const g = flagC.getContext('2d'); g.fillStyle = '#ffd34d'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#111'; g.font = '800 110px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, 128, 86); flagT.needsUpdate = true;
     flag.position.set(lineX(v), 0, LINE_Z); flag.visible = true;
   }
   function setQuality(high) {

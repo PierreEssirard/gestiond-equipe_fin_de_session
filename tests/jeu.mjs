@@ -39,7 +39,7 @@ try {
   let sitChecked = false;
   const seen = {}, answer = async (p, q, good) => {
     if (q.type === 'line') {
-      const v = good ? q.val : (q.val > 50 ? 0 : 100);
+      const M = q.max || 100, v = good ? q.val : (q.val > M / 2 ? 0 : M);
       await wait(p, () => !!document.getElementById('lr'));
       await p.evaluate(v => { const r = document.getElementById('lr'); r.value = v; r.dispatchEvent(new Event('input')); }, v);
       await p.click('#lok'); return;

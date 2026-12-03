@@ -95,16 +95,17 @@ export const GAME = {
           why: 'Le seul fait certain, c’est le commentaire. On demande : « Le plan entier, ou une hypothèse précise ? Quel critère n’est pas respecté ? » On intervient entre le fait et le jugement. Repères : Meier, ch. 4 ; séances 7 et 8.',
           talk: [['P', '« À reprendre. » Deux mots, et voilà deux équipes en guerre.'], ['M', 'Ha ! Avant de juger, on vérifie ce que l’autre voulait dire.']] }
       ] },
-    /* La ligne humaine : chaque réponse est écrite sur une diapo montrée avant le jeu (diapo, dans why).
-       val : la position juste sur le curseur de 0 à 100 ; ans : la réponse affichée et dite au résultat (sinon val). */
-    { type: 'line', name: 'La ligne humaine', bloc: 'Cas Daimler–Chrysler et bloc D · des chiffres du diapo',
-      rule: 'Estimez la réponse sur votre téléphone, de 0 à 100. Votre avatar se place sur la ligne. Plus vous êtes proche, plus vous gagnez.',
+    /* La ligne humaine : deux repères clés du cours, écrits sur une diapo montrée avant le jeu (diapo, cité dans why).
+       val : la bonne position sur le curseur ; max : la fin du curseur (100 par défaut, 10 pour les petits nombres) ;
+       ans : la réponse affichée et dite au résultat (sinon val). */
+    { type: 'line', name: 'La ligne humaine', bloc: 'Bloc A et cas Daimler–Chrysler · les repères du cours',
+      rule: 'Répondez avec le curseur de votre téléphone : votre avatar se place sur la ligne. Plus vous êtes proche, plus vous gagnez.',
       qs: [
-        { q: 'En quelle année Daimler et Chrysler annoncent-ils leur « fusion entre égaux » ? Placez-vous sur les deux derniers chiffres : 19…', val: 98, ans: '1998', diapo: 16, t: 25,
-          why: 'Une « fusion entre égaux » sur le papier : Daimler en Europe et dans le haut de gamme, Chrysler en Amérique du Nord. Au quotidien, la standardisation face à la flexibilité, puis des pièces communes rares (diapo 16).' },
-        { q: 'Tester une règle commune, puis l’ajuster : au bout de combien de jours l’équipe fait-elle le point ?', val: 14, ans: '14 jours', diapo: 14, t: 25,
-          why: 'Deux semaines : on regarde si les réserves arrivent à temps, puis on ajuste. Repérer ses habitudes, explorer celles de l’autre, tester une règle commune (diapo 14).',
-          talk: [['P', 'Deux semaines pour tester une règle ? Moi, j’en change tous les lundis.'], ['M', 'Ha ! Et le mardi, plus personne ne sait laquelle s’applique.']] }
+        { q: 'Pour comparer les cultures, combien de dimensions fondatrices d’Hofstede Meier présente-t-il ?', val: 4, max: 10, ans: '4 dimensions', diapo: 5, t: 25,
+          why: 'Distance hiérarchique, contrôle de l’incertitude, individualisme et collectivisme, masculinité et féminité. Des tendances collectives, à vérifier auprès de l’équipe (diapo 5). Hofstede en a ajouté deux plus tard.' },
+        { q: 'Cas Daimler–Chrysler : combien de niveaux d’intégration faut-il travailler pour réussir un rapprochement ?', val: 3, max: 10, ans: '3 niveaux', diapo: 17, t: 25,
+          why: 'Structurel : clarifier l’autorité. Opérationnel : des critères communs, testés sur un projet pilote. Culturel : du temps pour comprendre les méthodes de l’autre (diapo 17).',
+          talk: [['P', 'Trois niveaux ? Chez Daimler, ils auraient écrit une norme pour chacun.'], ['M', 'Ha ! Et chez Chrysler, ils les auraient confiés à un sous-traitant.']] }
       ] },
     { type: 'standsit', name: 'Vrai ou faux', bloc: 'Blocs A et C · Hofstede et organisation',
       rule: 'Vrai : votre avatar se lève. Faux : il reste assis. 15 secondes par affirmation.',

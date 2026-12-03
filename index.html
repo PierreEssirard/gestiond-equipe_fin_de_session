@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=39';
-import { connect } from './net.js?v=39';
-import { keyFor, spoken, NARR } from './voices.js?v=39';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=39';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=39';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=39';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=40';
+import { connect } from './net.js?v=40';
+import { keyFor, spoken, NARR } from './voices.js?v=40';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop } from './logic.js?v=40';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=40';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=40';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -300,7 +300,7 @@ function publish(extra = {}) {
   const st = cur(), o = { gid: S.gid, step: S.step, kind: st.k, phase: S.phase || null, key: KEY(), teams: GAME.teams.map(t => t.name), v: Date.now() };
   if (st.k === 'podium') { o.podium = (S.podium || []).map(p => ({ id: p.id, name: p.name, score: p.score })); o.podiumShown = S.podiumShown || 0; o.podiumDone = !!S.podiumDone; }
   if (st.ai !== undefined) { const a = act(); o.act = { i: st.ai, n: GAME.acts.length, name: a.name, rule: a.rule, type: a.type, refLabel: a.refLabel || null }; }
-  if (st.k === 'q') { const q = qq(); o.q = { text: q.q, title: q.title || null, ask: q.ask || null, sit: q.sit || null, sitN: SIT_N, opts: q.opts || null, t: q.t, idx: st.qi, n: act().qs.length, type: act().type }; if (S.phase === 'reveal') o.reveal = { ok: q.ok ?? null, val: q.val ?? null, ans: q.ans ?? null, half: q.half || null, why: q.why };
+  if (st.k === 'q') { const q = qq(); o.q = { text: q.q, title: q.title || null, ask: q.ask || null, sit: q.sit || null, sitN: SIT_N, opts: q.opts || null, max: q.max || null, t: q.t, idx: st.qi, n: act().qs.length, type: act().type }; if (S.phase === 'reveal') o.reveal = { ok: q.ok ?? null, val: q.val ?? null, ans: q.ans ?? null, half: q.half || null, why: q.why };
     if (act().type === 'match' && S.match) o.match = { cards: S.match.cards, pairs: S.match.pairs.map(p => [p[0], p[1]]), miss: S.match.miss }; }
   net.setState(Object.assign(o, extra));
 }
@@ -331,7 +331,7 @@ function enter() {
     banner(a.name, `Activité ${st.ai + 1} sur ${GAME.acts.length} · ${a.bloc}`, 2600);
     R.setScreen({ top: `Activité ${st.ai + 1} · ${a.name}`, main: a.rule, foot: 'Rejoindre : code ' + ROOM });
     if (a.type === 'corners') R.setZones(true, -1, a.qs[0].opts.length);
-    if (a.type === 'line') R.setLine(true);
+    if (a.type === 'line') R.setLine(true, a.qs[0].max || 100);
     const l = a.intro || LINES.intro[a.type]; later(1200, () => { if (cur() !== st) return; narrate(NARR.intro(st.ai, a)); if (l) say(l); });
   }
   if (st.k === 'q') {
@@ -339,7 +339,7 @@ function enter() {
     R.setScreen(qScreen());
     unsubA = net.onAnswers(KEY(), onAnswers);
     if (a.type === 'corners') { R.setZones(true, -1, q.opts.length); setCam('wide'); }
-    if (a.type === 'line') { R.setLine(true); setCam('line'); }
+    if (a.type === 'line') { R.setLine(true, q.max || 100); setCam('line'); }
     if (a.type === 'standsit') { setCam('wide'); avatars.forEach((x, pid) => goHome(pid)); }
     if (a.type === 'match') setCam('wide');
     if (q.scene) { playScene(q.scene, q); return; }
@@ -415,7 +415,7 @@ function onAnswers(v) {
   const fresh = Object.entries(answers).filter(([pid, a]) => !(prev[pid] && prev[pid].v === a.v) && avatars.has(pid)).sort((x, y) => (x[1].t || 0) - (y[1].t || 0));
   for (const [pid, a] of fresh) {
     if (type === 'corners' || type === 'race') { const z = freeSpot(ZONES[a.v] || ZONES[0], spotTaken); spotTaken.push(z); R.moveTo(pid, z.x, z.z, { face: Math.atan2(-z.x, -z.z) }); }
-    if (type === 'line') { const l = freeSpot({ x: lineX(+a.v), z: LINE_Z }, spotTaken, { wx: 3 }); spotTaken.push(l); R.moveTo(pid, l.x, l.z, { face: Math.PI }); }
+    if (type === 'line') { const l = freeSpot({ x: lineX(+a.v * 100 / (qq().max || 100)), z: LINE_Z }, spotTaken, { wx: 3 }); spotTaken.push(l); R.moveTo(pid, l.x, l.z, { face: Math.PI }); }
     if (type === 'standsit') { const s = homeOf(pid); if (a.v === true) R.moveTo(pid, s.x, s.z + .42, { direct: true, face: Math.PI }); }
   }
   render();
@@ -564,7 +564,7 @@ function reveal() {
   publish({ result: { firsts: extra.firsts || null } });
   // réactions
   if (a.type === 'corners' || a.type === 'race') R.setZones(true, q.ok, q.opts.length);
-  if (a.type === 'line') R.setFlag(q.val);
+  if (a.type === 'line') R.setFlag(q.val * 100 / (q.max || 100), q.val);
   ans.forEach(x => { if (!halfSet.has(x.pid)) R.react(x.pid, okSet.has(x.pid) ? 'cheer' : 'sad', 4); });
   if (a.type === 'race' && extra.firsts) extra.firsts.forEach((pid, i) => setTimeout(() => R.moveTo(pid, i ? 1.2 : -.4, -4.6, { face: 0 }), 600));
   // remarques des profs
@@ -782,7 +782,7 @@ function scheduleBots() {
     botTimers.push(setTimeout(() => {
       if (KEY() !== key || S.phase !== 'open' || !players[id]) return;   // joueur fictif ajouté en pleine question : inscrit entre-temps
       let v;
-      if (a.type === 'line') v = Math.max(0, Math.min(100, Math.round(q.val + (Math.random() - .5) * 50)));
+      if (a.type === 'line') { const M = q.max || 100; v = Math.max(0, Math.min(M, Math.round(q.val + (Math.random() - .5) * M / 2))); }
       else if (a.type === 'standsit') v = Math.random() < .65 ? q.ok : !q.ok;
       else v = Math.random() < .6 ? q.ok : Math.floor(Math.random() * (q.opts ? q.opts.length : 4));
       net.answer(key, id, v);
@@ -956,8 +956,8 @@ const pubWorld = () => { if (worldQ) return; worldQ = true; queueMicrotask(() =>
 {
   const z = R.setZones, l = R.setLine, f = R.setFlag, sc = R.setScreen;
   R.setZones = (show, hi = -1, n = 4) => { z(show, hi, n); WORLD.zones = [!!show, hi, n]; pubWorld(); };
-  R.setLine = show => { l(show); WORLD.line = !!show; pubWorld(); };
-  R.setFlag = v => { f(v); WORLD.flag = v ?? null; pubWorld(); };
+  R.setLine = (show, max = 100) => { l(show, max); WORLD.line = show ? max : false; pubWorld(); };   // le téléphone reçoit la graduation
+  R.setFlag = (v, label) => { f(v, label ?? v); WORLD.flag = v ?? null; WORLD.flagL = label ?? null; pubWorld(); };
   const pd = R.setPodium, bu = R.burst;
   R.setPodium = show => { pd(show); if (WORLD.podium !== !!show) { WORLD.podium = !!show; pubWorld(); } };
   R.burst = () => { bu(); WORLD.burst = Date.now(); pubWorld(); };

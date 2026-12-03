@@ -51,8 +51,8 @@ li button{min-height:32px;padding:4px 10px;font-size:13px;background:#2a353a;col
   <ol id="list"></ol>
 </main>
 <script type="module">
-import { GAME, LINES, azureSSML } from '../config.js?v=39';
-import { allLines, keyFor, spoken } from '../voices.js?v=39';
+import { GAME, LINES, azureSSML } from '../config.js?v=40';
+import { allLines, keyFor, spoken } from '../voices.js?v=40';
 const $ = id => document.getElementById(id);
 const lines = allLines(GAME, LINES).map(l => ({ ...l, key: keyFor(l.who, l.text) }));
 const WHO = { N: 'Narrateur', M: 'Mélanie', P: 'Philippe', k: 'Klaus', mi: 'Mike' };

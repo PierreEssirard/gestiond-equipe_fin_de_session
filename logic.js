@@ -49,9 +49,11 @@ export function phoneMode(state, sent, me) {
 export const HALF_PTS = 40;
 export function scoreRound(type, q, ans, teamOf) {
   const pts = {}, okSet = new Set(), halfSet = new Set(); let extra = {};
-  const isOk = x => type === 'line' ? Math.abs(+x.v - q.val) <= 10 : x.v === q.ok;
+  /* ligne : l'écart compte en pourcentage du curseur (de 0 à q.max, 100 par défaut) */
+  const gap = x => Math.abs(+x.v - q.val) * 100 / (q.max || 100);
+  const isOk = x => type === 'line' ? gap(x) <= 10 : x.v === q.ok;
   ans.forEach(x => { if (isOk(x)) okSet.add(x.pid); else if (type !== 'line' && Array.isArray(q.half) && q.half.includes(x.v)) halfSet.add(x.pid); });
-  if (type === 'line') ans.forEach(x => pts[x.pid] = Math.max(0, Math.round(150 - 3 * Math.abs(+x.v - q.val))));
+  if (type === 'line') ans.forEach(x => pts[x.pid] = Math.max(0, Math.round(150 - 3 * gap(x))));
   else {
     const good = ans.filter(x => okSet.has(x.pid));
     good.forEach((x, i) => pts[x.pid] = 100 + Math.round(50 * (1 - i / Math.max(1, good.length))));
