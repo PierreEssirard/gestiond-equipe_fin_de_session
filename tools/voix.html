@@ -139,6 +139,8 @@ window.voixGenerateMissing = async k => { const have = new Set(await fetch('../v
 /* voixGenerateWho(clé, ['M']) : les répliques de ces personnages, plus celles qui n'ont pas encore de clip */
 window.voixGenerateWho = async (k, who) => { const have = new Set(await fetch('../voix/index.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).catch(() => []));
   KEY = k; return run(lines.map((l, i) => i).filter(i => (who.includes(lines[i].who) || !have.has(lines[i].key)) && !clips.has(lines[i].key))); };
+/* voixGenerateKeys(clé, ['N_…']) : seulement ces clips (pour refaire quelques répliques) */
+window.voixGenerateKeys = (k, keys) => { KEY = k; keys.forEach(x => clips.delete(x)); return run(lines.map((l, i) => i).filter(i => keys.includes(lines[i].key))); };
 window.voixStatus = () => ({ ...state, ready: clips.size, total: lines.length, log: $('log').textContent.slice(-300) });
 /* auditions : la première réplique d'un personnage, dite par plusieurs voix ; « Choisir » remplace sa voix */
 window.voixAudition = async (k, who, voices) => {
