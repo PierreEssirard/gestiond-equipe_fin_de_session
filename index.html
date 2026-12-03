@@ -679,7 +679,7 @@ async function dbClip(key) {
   clipURL.set(key, p); return p;
 }
 /* fichier du dépôt gardé en mémoire (pour un clip qui doit partir sans aucun délai, comme « Babillage ! ») */
-const VOIX_V = 'e6';   // à changer quand les voix sont régénérées : les navigateurs reprennent les nouveaux fichiers
+const VOIX_V = 'e7';   // à changer quand les voix sont régénérées : les navigateurs reprennent les nouveaux fichiers
 function repoClip(key) {
   if (!clipURL.has(key)) clipURL.set(key, fetch('voix/' + key + '.mp3?v=' + VOIX_V).then(r => r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : null).catch(() => null));
   return clipURL.get(key);
