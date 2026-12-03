@@ -54,7 +54,7 @@ li button{min-height:32px;padding:4px 10px;font-size:13px;background:#2a353a;col
       <option value="eleven_multilingual_v2">Multilingual v2 : stable, sans balises</option>
     </select>
     <div class="voices" id="voices"></div>
-    <div class="row"><button id="test">1. Tester les 5 voix</button><button id="go">2. Générer toutes les répliques</button><button id="zip" disabled>3. Télécharger voix-elevenlabs.zip</button></div>
+    <div class="row"><button id="test">1. Tester les 5 voix</button><button id="miss">2. Générer seulement les répliques sans voix</button><button id="go">Tout régénérer</button><button id="zip" disabled>3. Télécharger voix-elevenlabs.zip</button></div>
     <p id="sum"></p>
     <div class="bar"><i id="bar"></i></div>
     <div id="log"></div>
@@ -132,6 +132,7 @@ $('go').onclick = () => run(lines.map((l, i) => i).filter(i => !clips.has(lines[
 $('list').addEventListener('click', e => { const b = e.target.closest('[data-play]'); if (b) new Audio(URL.createObjectURL(new Blob([clips.get(lines[+b.dataset.play].key)], { type: 'audio/mpeg' }))).play(); });
 /* pilotage sans saisir la clé dans le champ : voixGenerate(clé) génère tout ce qui manque, voixStatus() donne l'avancement */
 window.voixGenerate = k => { KEY = k; return run(lines.map((l, i) => i).filter(i => !clips.has(lines[i].key))); };
+$('miss').onclick = () => window.voixGenerateMissing($('k').value.trim());
 /* voixGenerateMissing(clé) : seulement les répliques qui n'ont pas encore de clip dans le dépôt (le zip ne contient qu'elles) */
 window.voixGenerateMissing = async k => { const have = new Set(await fetch('../voix/index.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).catch(() => []));
   KEY = k; return run(lines.map((l, i) => i).filter(i => !have.has(lines[i].key) && !clips.has(lines[i].key))); };
