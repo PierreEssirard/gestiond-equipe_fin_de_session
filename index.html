@@ -679,14 +679,15 @@ async function dbClip(key) {
   clipURL.set(key, p); return p;
 }
 /* fichier du dépôt gardé en mémoire (pour un clip qui doit partir sans aucun délai, comme « Babillage ! ») */
+const VOIX_V = 'e4';   // à changer quand les voix sont régénérées : les navigateurs reprennent les nouveaux fichiers
 function repoClip(key) {
-  if (!clipURL.has(key)) clipURL.set(key, fetch('voix/' + key + '.mp3').then(r => r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : null).catch(() => null));
+  if (!clipURL.has(key)) clipURL.set(key, fetch('voix/' + key + '.mp3?v=' + VOIX_V).then(r => r.ok ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : null).catch(() => null));
   return clipURL.get(key);
 }
 const AV = { M: 'M', P: 'P', k: 'K', mi: 'Mi' };   // qui parle → personnage 3D (bouche qui bouge)
 let VOIX_DB = new Set();
 const voixReady = Promise.all([
-  /* voix du dépôt (Azure) : préchargées une fois la 3D prête, pour enchaîner les répliques sans blanc */
+  /* voix du dépôt (ElevenLabs v4) : préchargées une fois la 3D prête, pour enchaîner les répliques sans blanc */
   fetch('voix/index.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(a => { VOIX = new Set(a); R.ready.then(async () => { await new Promise(r => setTimeout(r, 1500)); for (const k of a) { if (!S.sound) break; await repoClip(k); } }); }).catch(() => { }),
   DBURL ? fetch(DBURL + '/voix.json?shallow=true').then(r => r.json()).then(o => { VOIX_DB = new Set(Object.keys(o || {})); R.ready.then(async () => { await new Promise(r => setTimeout(r, 1500)); for (const k of VOIX_DB) if (!VOIX.has(k)) await dbClip(k); }); }).catch(() => { }) : null   // la 3D d'abord, les voix ensuite
 ]);
@@ -697,7 +698,7 @@ async function speakP(text, who, loud, own) {
   if (tok !== sayTok) return;
   const key = keyFor(who, text);
   let src = null;
-  if (S.sound && VOIX.has(key)) src = (clipURL.has(key) && await clipURL.get(key)) || 'voix/' + key + '.mp3';
+  if (S.sound && VOIX.has(key)) src = (clipURL.has(key) && await clipURL.get(key)) || 'voix/' + key + '.mp3?v=' + VOIX_V;
   else if (S.sound && VOIX_DB.has(key)) src = await dbClip(key);
   if (!own && babilP) await afterBabil();          // personne ne parle par-dessus « Babillage ! »
   if (tok !== sayTok) return;
