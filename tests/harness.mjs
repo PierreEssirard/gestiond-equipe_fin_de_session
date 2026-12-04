@@ -44,7 +44,7 @@ export const errors = [];
 export const score = { fails: 0, passes: 0 };
 export async function check(name, fn) {
   try { await fn(); score.passes++; console.log('  ok  ', name); }
-  catch (e) { score.fails++; console.log('  ÉCHEC', name, '\n        ', String(e.message || e).split('\n')[0]); }
+  catch (e) { score.fails++; console.log('  ÉCHEC', name, '\n        ', process.env.TEST_DEBUG ? String(e.message || e).split('\n').slice(0, 30).join('\n         ') : String(e.message || e).split('\n')[0]); }
 }
 export const wait = (pg, fn, arg, t = 15000) => pg.waitForFunction(fn, arg, { timeout: t });
 export async function page(url, w, h, tag) {

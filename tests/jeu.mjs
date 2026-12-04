@@ -48,6 +48,16 @@ try {
     if (q.type === 'standsit') v = String(good ? q.ok : !q.ok);
     else v = String(good ? q.ok : wrongOf(q));
     await wait(p, v => !!document.querySelector(`[data-v="${v}"]`), v);
+    if (process.env.TEST_DEBUG) {   // diagnostic : si le bouton n'est pas cliquable, dire pourquoi (ce qui est par-dessus, visibilité)
+      try { await p.click(`[data-v="${v}"]`, { timeout: 12000 }); return; }
+      catch (e) {
+        const st = await p.evaluate(v => { const b = document.querySelector(`[data-v="${v}"]`); if (!b) return 'absent'; const r = b.getBoundingClientRect(), cs = getComputedStyle(b), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return JSON.stringify({ r: [r.x, r.y, r.width, r.height].map(Math.round), disp: cs.display, vis: cs.visibility, op: cs.opacity, pe: cs.pointerEvents, dis: b.disabled, top: top ? top.tagName + '#' + top.id + '.' + top.className : null, vw: innerWidth, vh: innerHeight, html: b.outerHTML.slice(0, 160) }); }, v);
+        await p.screenshot({ path: '/tmp/look/clickfail-' + Date.now() + '.png' }).catch(() => { });
+        console.log('     [diagnostic clic]', st, '\n     ', String(e.message).split('\n').slice(0, 14).join('\n      '));
+        throw e;
+      }
+    }
     await p.click(`[data-v="${v}"]`);
   };
 

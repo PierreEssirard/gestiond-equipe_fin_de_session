@@ -115,7 +115,7 @@ const params = new URLSearchParams(location.search);
 let ROOM = (params.get('r') || '').toUpperCase().replace(/[^A-Z]/g, '');
 
 if (!ROOM) {
-  m.innerHTML = `<h1>Rejoindre la partie</h1><p class="mut">Entrez le code affiché à l’écran.</p><input type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button id="go">Continuer</button>`;
+  m.__h = null; m.innerHTML = `<h1>Rejoindre la partie</h1><p class="mut">Entrez le code affiché à l’écran.</p><input type="text" id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"><button id="go">Continuer</button>`;
   $('go').onclick = () => { const c = $('code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) location.search = '?r=' + c; };
 } else start();
 
@@ -251,7 +251,7 @@ async function start() {
   function big(r, p, cls) { const b = $('big'); if (!r) { b.classList.remove('on'); return; } $('bigR').textContent = r; $('bigR').className = 'r ' + (cls || ''); $('bigP').textContent = p || ''; b.classList.add('on'); }
 
   function joinForm() {
-    m.innerHTML = `<h1>Choc des cultures</h1><p class="mut">Le jeu de l’équipe Charlie. Entrez votre prénom pour rejoindre la partie.</p>
+    m.__h = null; m.innerHTML = `<h1>Choc des cultures</h1><p class="mut">Le jeu de l’équipe Charlie. Entrez votre prénom pour rejoindre la partie.</p>
       <input type="text" id="nm" maxlength="18" autocomplete="given-name" placeholder="Votre prénom">
       <div class="av" role="radiogroup" aria-label="Votre avatar"><span id="avh">Votre avatar</span><button type="button" role="radio" data-g="m" aria-checked="false">Homme</button><button type="button" role="radio" data-g="f" aria-checked="false">Femme</button></div>
       <button id="jn">Rejoindre</button>`;
@@ -287,7 +287,10 @@ async function start() {
     boot3d();
     const s = state, T = GAME.teams[team()], D = !!want3d;
     big(null);
-    const done = (html, split = false, c = '') => { layout(split); chip(D ? c : ''); m.innerHTML = html; m.dataset.mk = ''; };
+    /* le panneau n'est reconstruit que si son contenu change : les boutons restent les mêmes éléments pendant qu'on
+       les touche (sinon, chaque mise à jour venue du projecteur — un autre joueur qui répond — pouvait remplacer le
+       bouton sous le doigt et perdre la touche) ; key : contenu à comparer (sans la valeur vivante du curseur) */
+    const done = (html, split = false, c = '', key = html) => { layout(split); chip(D ? c : ''); if (m.__h !== key || !m.firstChild) { m.innerHTML = html; m.__h = key; } m.dataset.mk = ''; };
     if (!s || s.kind === 'lobby') {
       if (D) return done(`<div class="card"><h2>Vous êtes dans la salle</h2><p class="mut">Chacun pour soi : <b style="color:${colorOf(pid)}">${esc(me.name)}</b>, visez le podium. Regardez l’écran.</p></div>`, false, 'En attente du départ');
       return done(`<div class="state"><div class="team"><span>Chacun pour soi</span><strong>${esc(me.name)}</strong><span>Visez le podium</span></div><h2>Regardez l’écran, la partie va commencer.</h2><p class="mut">Gardez cette page ouverte.</p></div>`);
@@ -338,7 +341,7 @@ async function start() {
       if (D) return done(`<div class="card"><p class="mut">Votre avatar se place dans la salle.</p></div>`, false, mode === 'sent' ? '✓ Envoyé : ' + short(mine) : mode === 'closed' ? 'Temps écoulé' : 'Un instant…');
       return done(`<div class="kick">${esc(qKick(s, q))}</div><h2>${esc(q.title || q.text)}</h2><div class="state"><span class="pill">${mode === 'sent' ? 'Réponse envoyée' : mode === 'closed' ? 'Temps écoulé' : 'Un instant…'}</span>${mine !== undefined ? `<h2>${esc(label(mine))}</h2>` : ''}<p class="mut">Regardez votre avatar dans la salle.</p></div>`);
     }
-    let h = `${D ? '' : `<div class="kick">${esc(qKick(s, q))}</div>`}<h2>${esc(q.title || q.text)}</h2>${q.title ? `<p class="sit">${esc(q.text)} <b>${esc(q.ask || '')}</b></p>` : ''}`;
+    let h = `${D ? '' : `<div class="kick">${esc(qKick(s, q))}</div>`}<h2>${esc(q.title || q.text)}</h2>${q.title ? `<p class="sit">${esc(q.text)} <b>${esc(q.ask || '')}</b></p>` : ''}`, hk = null;
     if (q.opts) {
       const long = q.opts.some(o => o.length > 34);
       h += `<div class="grid${long ? ' long' : ''}" style="--n:${q.opts.length}">${q.opts.map((o, i) => `<button class="ans" data-v="${i}" style="--c:${GAME.corners[i].color}"><b>${GAME.corners[i].l}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
@@ -346,9 +349,10 @@ async function start() {
       h += `<div class="vf"><button class="t" data-v="true">VRAI<small>votre avatar se lève</small></button><button class="f" data-v="false">FAUX<small>votre avatar reste assis</small></button></div>`;
     } else if (q.type === 'line') {
       const LM = q.max || 100; if (lineVal > LM) lineVal = Math.round(LM / 2);   // curseur de 0 à 10 pour les petits nombres
-      h += `<div class="slider"><output id="lv">${lineVal}</output><input type="range" id="lr" min="0" max="${LM}" step="1" value="${lineVal}"><div class="scale"><span>0</span><span>${LM / 2}</span><span>${LM}</span></div><button id="lok">Valider ${lineVal}</button></div>`;
+      const sl = v => `<div class="slider"><output id="lv">${v}</output><input type="range" id="lr" min="0" max="${LM}" step="1" value="${v}"><div class="scale"><span>0</span><span>${LM / 2}</span><span>${LM}</span></div><button id="lok">Valider ${v}</button></div>`;
+      hk = h + sl('§'); h += sl(lineVal);
     }
-    done(h, true, q.sit ? qKick(s, q) : `Question ${q.idx + 1} sur ${q.n}`);
+    done(h, true, q.sit ? qKick(s, q) : `Question ${q.idx + 1} sur ${q.n}`, hk || h);
     m.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = b.dataset.v; send(v === 'true' ? true : v === 'false' ? false : +v); });
     if ($('lr')) { $('lr').oninput = e => { lineVal = +e.target.value; $('lv').textContent = lineVal; $('lok').textContent = 'Valider ' + lineVal; }; $('lok').onclick = () => send(lineVal); }
   }
@@ -375,7 +379,7 @@ async function start() {
     layout(true); chip(D ? 'Fusion à l’aveugle · trouvez votre binôme' : '');
     if (m.dataset.mk !== s.key || m.dataset.md !== String(D) || !$('mq')) {
       const same = m.dataset.mk === s.key, typed = same && $('mq') ? $('mq').value : '';
-      m.innerHTML = `${D ? '' : `<div class="kick">${esc(A.name)}</div>`}<div class="mc"><small>Votre consigne secrète · ne la dites pas</small><p class="play">${esc(C.play[t])}</p><small>Trouvez</small><p>${esc(C.find[t])}</p></div>
+      m.__h = null; m.innerHTML = `${D ? '' : `<div class="kick">${esc(A.name)}</div>`}<div class="mc"><small>Votre consigne secrète · ne la dites pas</small><p class="play">${esc(C.play[t])}</p><small>Trouvez</small><p>${esc(C.find[t])}</p></div>
         <input type="text" id="mq" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" placeholder="Prénom de votre binôme">
         <div id="msug" class="sug"></div><p id="mmsg" class="mmsg"></p>`;
       if (!same) { m.dataset.ok = ''; lastMissT = (M.miss && M.miss[pid] && M.miss[pid].t) || 0; }
