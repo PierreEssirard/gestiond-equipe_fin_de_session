@@ -210,7 +210,15 @@ Les situations, les choix et les réponses de référence reprennent mot pour mo
 
 ## 7. Personnages 3D
 
-Les personnages (dossier `assets/`) sont des modèles humains de type Mixamo (Adobe), repris du dépôt public [4-Impact/inequality-simulator](https://github.com/4-Impact/inequality-simulator), puis compressés pour le web (textures 1024 px, environ 1 Mo par personnage). Les animations disponibles sont : attente, marche, déception et célébration. La position assise est calculée par le jeu.
+Les personnages (dossier `assets/`) sont des modèles humains de type Mixamo (Adobe), repris du dépôt public [4-Impact/inequality-simulator](https://github.com/4-Impact/inequality-simulator), puis compressés pour le web (textures 1024 px, environ 1 Mo par personnage). Animations : attente et célébration (`anim_idle`, `anim_celebrating`), marche et course (`anim_walk`, `anim_run` : cycles Mixamo du « X Bot » des exemples three.js). La position assise, la tristesse, les gestes de parole et le saut de joie sont calculés par le jeu.
+
+### Démarche réaliste
+
+- **Cycles adaptés à chaque personnage** : la marche et la course viennent d'un autre squelette ; au chargement, chaque rotation est convertie dans les axes des os du personnage (les deux squelettes sont en T au repos).
+- **Pieds qui ne glissent pas** : le rythme des pas suit la vitesse réelle (longueur de pas proportionnelle à la hauteur de hanche) ; en dessous de 0,95 m/s, les pas raccourcissent au lieu de ralentir ; au-delà de 1,9 m/s, la marche se fond dans la course (même phase : le même pied touche le sol au même moment). Le bassin se balance sur la jambe d'appui et avance un peu plus ou un peu moins vite au fil du pas, comme en vrai.
+- **Pieds au sol** : le point d'appui le plus bas (orteils ou cheville) est ramené à sa hauteur de repos, quelles que soient les proportions ; en courant, rebond de la course sans jamais passer sous le sol.
+- **Trajectoires** : démarrage et arrêt progressifs, freinage avant l'arrivée et avant chaque virage, coins arrondis (rayon ≤ 42 cm, sans quitter l'espace entre les chaises), corps et regard qui anticipent les virages, pivot sans brusquerie à l'arrêt ; on se lève avant de partir et on s'assoit une fois tourné vers sa table, en se penchant en avant.
+- Les réglages sont dans `GAIT` (`scene.js`) ; `npm run e2e:mouvement` les mesure image par image.
 
 ### Avatars des joueurs : homme ou femme selon le prénom
 
@@ -314,6 +322,7 @@ npm test             # règles du jeu, points, configuration, voix, prénoms →
 npm run e2e          # vraie partie : projecteur + 2 téléphones (avatars homme/femme, Babillage…) dans Chrome/Edge
 npm run e2e:jeu      # partie complète jouée depuis 2 téléphones : chaque type d'activité, points, résultat final
 npm run e2e:rendu    # rendu 3D : pas d'écran noir, perte du contexte WebGL, flou des gros plans, tenues sans recompilation, téléphone léger
+npm run e2e:mouvement # démarche : glissement des pieds, contact avec le sol, virages, démarrages et arrêts, chaise à chaise (seuils)
 npm run check        # tout ce qui précède
 npm run voix:check   # en ligne : chaque réplique a sa voix, dans Firebase ou dans voix/ (lecture seule)
 ```

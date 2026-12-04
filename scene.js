@@ -488,7 +488,46 @@ export function createClassroom(canvas, opts = {}) {
     if (!c) { c = m.clone(); c.map = t; if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } varMats.set(k, c); }
     return c;
   }
-  const ANIMS = { idle: 'anim_idle', walk: 'anim_walking', sad: 'anim_sad_idle', cheer: 'anim_celebrating' };
+  /* démarche : vrais cycles Mixamo (X Bot des exemples three.js) — marche (un pas gauche + un pas droit en 0,97 s)
+     et course (0,70 s), rotations seulement, adaptés au squelette de chaque personnage au chargement. Le bassin
+     (balancement, rebond de la course) est appliqué par le code en fraction de la hauteur de hanche, et les pieds
+     sont ramenés au sol : chaque personnage garde ses proportions. La tristesse est une posture (pas de fichier). */
+  const ANIMS = { idle: 'anim_idle', walk: 'anim_walk', run: 'anim_run', cheer: 'anim_celebrating' };
+  /* kw, kr : vitesse naturelle d'un cycle (× hauteur de hanche), calée au banc de mesure (pieds posés sans glisser).
+     vFull : en dessous, on fait des pas plus courts (comme en vrai) au lieu d'une marche au ralenti.
+     run0 → run1 : passage progressif de la marche à la course. acc / dec / brake : démarrer, ralentir, freiner avant
+     un virage ou l'arrivée (m/s²). turnR : rayon des virages (m). aLat : accélération de côté tolérée dans un virage. */
+  const GAIT = { kw: 1.65, kr: 3.55, vFull: .95, run0: 1.85, run1: 2.35, acc: 1.8, dec: 4.5, brake: 1.6, turnR: .42, aLat: 3, runOff: .084 };
+  /* décalage avant-arrière du bassin au fil du pas (mesuré : le pied posé ne glisse plus quand le corps accélère et
+     ralentit un peu à chaque pas, comme en vrai), en fraction de la hauteur de hanche */
+  const DZ_W = [-.0208, -.0219, -.0227, -.0215, -.0154, -.0057, .0031, .011, .0179, .0201, .0151, .0073, .0006, -.0036, -.005, -.0038, .0001, .0041, .0083, .0125, .0169, .0119, .0017, -.0101];
+  const SW_W = [-.021, -.0185, -.0155, -.0123, -.0093, -.005, -.0008, .0041, .0102, .0176, .0226, .024, .0229, .0206, .0165, .0123, .0079, .0038, -.0004, -.0057, -.0122, -.018, -.0214, -.0222];
+  const BOB_R = [-.1023, -.0875, -.071, -.0564, -.044, -.035, -.0326, -.0411, -.061, -.0845, -.1053, -.1155, -.1141, -.0992, -.0731, -.0458, -.0276, -.0279, -.0394, -.0555, -.0741, -.0925, -.1059, -.1098];
+  const SW_R = [-.0084, -.0089, -.0085, -.007, -.0053, -.0047, -.0056, -.0067, -.0058, -.0015, .0041, .0093, .0129, .0145, .0139, .0116, .0088, .0072, .0063, .0041, -.0006, -.0065, -.0111, -.0121];
+  /* la marche et la course viennent d'un autre squelette (X Bot : axes des os alignés sur le monde ; nos personnages :
+     axes Mixamo, os le long de l'axe Y). Les deux sont en T au repos : on exprime chaque rotation dans les axes de ce
+     personnage (R = repos(parent)⁻¹ · R_xbot · repos(os)), une fois par modèle. */
+  const rtCache = new Map(), rq = new THREE.Quaternion();
+  function retarget(key, m) {
+    if (rtCache.has(key)) return rtCache.get(key);
+    m.updateMatrixWorld(true);
+    const inv = m.getWorldQuaternion(new THREE.Quaternion()).invert(), W = {}, out = {};
+    m.traverse(n => { if (n.isBone && n.parent) W[n.name] = { b: inv.clone().multiply(n.getWorldQuaternion(new THREE.Quaternion())), p: inv.clone().multiply(n.parent.getWorldQuaternion(new THREE.Quaternion())).invert() }; });
+    for (const k of ['walk', 'run']) {
+      const c = clips[k]; if (!c) continue;
+      const tracks = [];
+      for (const t of c.tracks) {
+        const w = W[t.name.split('.')[0]]; if (!w || !t.name.endsWith('.quaternion')) continue;
+        const v = Float32Array.from(t.values);
+        for (let i = 0; i < v.length; i += 4) { rq.fromArray(v, i); rq.premultiply(w.p).multiply(w.b).toArray(v, i); }
+        tracks.push(new THREE.QuaternionKeyframeTrack(t.name, Float32Array.from(t.times), v));
+      }
+      out[k] = new THREE.AnimationClip(k, c.duration, tracks);
+    }
+    rtCache.set(key, out); return out;
+  }
+  const prof = (P, ph) => { const n = P.length, f = (ph - Math.floor(ph)) * n, i = Math.floor(f), u = f - i; return P[i % n] + (P[(i + 1) % n] - P[i % n]) * u; };
+  const sstep = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
   const animsReady = Promise.all(Object.entries(ANIMS).map(([k, f]) => track(loader.loadAsync(base + f + '.glb')).then(g => {
     const c = g.animations[0];
     c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale') && (!t.name.endsWith('.position') || t.name === 'Hips.position'));
@@ -657,9 +696,18 @@ export function createClassroom(canvas, opts = {}) {
         const c = n.material.clone(); c.onBeforeCompile = n.material.onBeforeCompile; c.customProgramCacheKey = n.material.customProgramCacheKey; c.userData.face = a.faceU; n.material = c; } });
       if (!compiledOnce) { compiledOnce = true; setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) { } }, 0); }
       const B = {}; m.traverse(n => { if (n.isBone) B[n.name] = n; });
+      /* hauteur de hanche (pose de référence, échelle comprise) : longueur des pas et hauteur du bassin en marchant */
+      m.updateMatrixWorld(true); const hp = new THREE.Vector3(); if (B.Hips) B.Hips.getWorldPosition(hp);
+      a.leg = hp.y > .5 && hp.y < 1.5 ? hp.y : .95;
+      /* hauteur des orteils et des chevilles au repos : référence du contact avec le sol */
+      const ry = n => { if (!B[n]) return 0; B[n].getWorldPosition(hp); return hp.y; };
+      a.rest = { lt: ry('LeftToeBase'), rt: ry('RightToeBase'), lf: ry('LeftFoot'), rf: ry('RightFoot') };
       a.bones = B; a.mixer = new THREE.AnimationMixer(m); a.actions = {};
-      for (const k in clips) a.actions[k] = a.mixer.clipAction(clips[k]);
-      a.actions.idle.time = Math.random() * 3; a.actions.idle.play(); a.cur = 'idle';
+      /* tous les cycles tournent en permanence ; seul leur poids change (somme = 1), marche et course au même rythme */
+      const RT = retarget(look.model || 'kate', m);
+      for (const k in clips) { const x = a.mixer.clipAction(RT[k] || clips[k]); x.play(); x.setEffectiveWeight(k === 'idle' ? 1 : 0); a.actions[k] = x; }
+      ['walk', 'run'].forEach(k => { if (a.actions[k]) a.actions[k].timeScale = 0; });   // leur temps suit la phase des pas
+      a.actions.idle.time = Math.random() * 3; a.cur = 'idle';
       body.add(m); a.shown = { model: look.model, body: vt ? look.variant : null, hair: ht ? look.hair : null };
     }).catch(e => console.warn('modèle', look.model, e));
     people.set(id, a); return a;
@@ -678,7 +726,7 @@ export function createClassroom(canvas, opts = {}) {
   function talk(id, sec) { const a = people.get(id); if (a) a.talk = T + sec; }
   function voice(id, fn) { const a = people.get(id); if (a) a.level = fn; }   // niveau de la voix entendue (0..1), pour synchroniser les lèvres
   function setVisible(id, v) { const a = people.get(id); if (a) a.root.visible = v; }
-  function place(id, x, z, yaw) { const a = people.get(id); if (!a) return; a.x = x; a.z = z; a.path = []; if (yaw !== undefined) a.yaw = a.tyaw = yaw; a.sitting = false; a.sit = 0; }
+  function place(id, x, z, yaw) { const a = people.get(id); if (!a) return; a.x = x; a.z = z; a.path = []; a.v = a.vs = 0; a.walking = false; if (yaw !== undefined) a.yaw = a.tyaw = yaw; a.sitting = false; a.sit = 0; }
 
   const lerp = (a, b, k) => a + (b - a) * k;
   const qx = new THREE.Quaternion(), AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
@@ -693,24 +741,91 @@ export function createClassroom(canvas, opts = {}) {
     if (s.jump) { if (!(a.jumpUntil > T)) a.jumpT0 = T; a.jumpUntil = T + .35; }
     a.talk = s.talk ? T + .5 : 0;
     a.root.visible = !s.hidden;
-    if (s.v > .3) a.spd = Math.min(2.2, s.v);
+    a.sv = s.walking ? Math.min(3.2, s.v || 0) : 0;     // vitesse vue entre deux instantanés : rythme des pas
   }
   let speaker = null;                   // personnage qui parle (les autres le regardent)
   /* façons de s'asseoir : bras (flexion vers l'avant), écart des bras, coudes, buste */
   const SEAT_POSES = [{ ax: -.7, az: 0, fa: 1.2, lean: .05 }, { ax: -.6, az: .04, fa: 1.38, lean: .09 }, { ax: -.78, az: -.03, fa: 1.05, lean: .02 }, { ax: -.3, az: .05, fa: .72, lean: -.03 }];
+  /* ---------- trajectoire ----------
+     Vitesse d'un virage : plus il est serré, plus on ralentit (et jamais plus vite que l'accélération de côté tolérée). */
+  const vCorner = (a, th, r) => Math.min(Math.min(a.spd, 1.45) * (.35 + .65 * Math.cos(th / 2) ** 2), Math.sqrt(GAIT.aLat * Math.max(.02, r)));
+  /* virage arrondi : en arrivant à l'entrée d'un coin, on le remplace par un arc de cercle tangent aux deux côtés
+     (rayon ≤ 42 cm, moins si les côtés sont courts : on reste dans l'espace entre les chaises) */
+  function roundCorner(a) {
+    const P = a.path; if (P.length < 2 || P[0].rd) return;
+    const w = P[0], n1 = P[1], dx = w.x - a.x, dz = w.z - a.z, d = Math.hypot(dx, dz), ox = n1.x - w.x, oz = n1.z - w.z, L1 = Math.hypot(ox, oz);
+    if (d < .02 || L1 < .02) { w.rd = 1; return; }
+    const ux = dx / d, uz = dz / d, vx = ox / L1, vz = oz / L1, cr = ux * vz - uz * vx, th = Math.atan2(Math.abs(cr), ux * vx + uz * vz);
+    if (th < .1) { w.rd = 1; return; }
+    const tn = Math.tan(th / 2), eMax = Math.min(GAIT.turnR * tn, L1 * .45);
+    if (d > eMax) return;                                         // pas encore à l'entrée du virage
+    const r = d / tn, s = cr > 0 ? 1 : -1, nx = -uz * s, nz = ux * s, cx = a.x + nx * r, cz = a.z + nz * r, vc = vCorner(a, th, r);
+    const N = Math.max(2, Math.ceil(th / .06)), pts = [];
+    for (let i = 1; i <= N; i++) { const f = th * i / N, c = Math.cos(f), sn = Math.sin(f); pts.push({ x: cx + r * (sn * ux - c * nx), z: cz + r * (sn * uz - c * nz), rd: 1, vc }); }
+    P.splice(0, 1, ...pts);
+  }
+  /* vitesse permise ici : on freine à temps pour s'arrêter pile à l'arrivée et pour aborder chaque virage à sa vitesse */
+  function vAllowed(a) {
+    const P = a.path, n = P.length; let D = 0, px = a.x, pz = a.z, lim = a.spd;
+    for (let i = 0; i < n && D < 3; i++) {
+      const w = P[i], ix = w.x - px, iz = w.z - pz, l = Math.hypot(ix, iz); D += l;
+      let vc = a.spd, pre = 0;
+      if (i === n - 1) vc = 0;
+      else if (w.vc !== undefined) vc = w.vc;
+      else if (!w.rd && l > 1e-3) {
+        const ox = P[i + 1].x - w.x, oz = P[i + 1].z - w.z, lo = Math.hypot(ox, oz);
+        if (lo > 1e-3) {
+          const th = Math.acos(Math.max(-1, Math.min(1, (ix * ox + iz * oz) / (l * lo))));
+          if (th > .1) { const tn = Math.tan(Math.min(th, 3.1) / 2); pre = Math.min(GAIT.turnR * tn, lo * .45, l); vc = vCorner(a, th, pre / tn); }
+        }
+      }
+      if (vc < lim) lim = Math.min(lim, Math.sqrt(vc * vc + 2 * GAIT.brake * Math.max(0, D - pre)));
+      px = w.x; pz = w.z;
+    }
+    return lim;
+  }
+  /* point du chemin situé L mètres plus loin (le corps et le regard anticipent les virages) */
+  const AH = { x: 0, z: 0, d: 0 };
+  function ahead(a, L) {
+    let px = a.x, pz = a.z, rest = L;
+    for (const w of a.path) { const dx = w.x - px, dz = w.z - pz, d = Math.hypot(dx, dz); if (d >= rest) { AH.x = px + dx / d * rest; AH.z = pz + dz / d * rest; AH.d = L; return AH; } rest -= d; px = w.x; pz = w.z; }
+    AH.x = px; AH.z = pz; AH.d = L - rest; return AH;
+  }
+  function arrive(a) { a.walking = false; if (a.after === 'sit') { a.sitting = true; a.tyaw = Math.PI; } else if (a.faceYaw !== null) a.tyaw = a.faceYaw; }
   function animate(a, dt) {
-    if (a.puppet) { }
-    else if (a.delay > 0) a.delay -= dt;
+    if (a.puppet) a.v = lerp(a.v || 0, a.sv || 0, 1 - Math.exp(-dt * 10));
+    else if (a.delay > 0) { a.delay -= dt; a.v = 0; a.walking = false; }
     else if (a.path.length) {
-      const slow = a.slow ?? 1, t = a.path[0], dx = t.x - a.x, dz = t.z - a.z, d = Math.hypot(dx, dz), st = a.spd * dt * slow;
-      if (d <= Math.max(st, .004)) { a.x = t.x; a.z = t.z; a.path.shift(); if (!a.path.length) { a.walking = false; if (a.after === 'sit') { a.sitting = true; a.tyaw = Math.PI; } else if (a.faceYaw !== null) a.tyaw = a.faceYaw; } }
+      /* allure : on accélère et on ralentit en douceur (jamais d'à-coup), on freine avant les virages et l'arrivée ;
+         on ne part qu'une fois à peu près debout */
+      roundCorner(a);
+      const vt = a.sit > .35 ? 0 : Math.min(a.spd * (a.slow ?? 1), vAllowed(a)), dv = vt - (a.v || 0);
+      a.v = Math.max(0, (a.v || 0) + (dv > 0 ? Math.min(dv, GAIT.acc * dt) : Math.max(dv, -GAIT.dec * dt)));
+      /* avance le long du chemin ; ce qui dépasse un point de passage continue sur le segment suivant */
+      let s = a.v * dt;
+      for (let g = 0; g < 64 && a.path.length; g++) {
+        const t = a.path[0], dx = t.x - a.x, dz = t.z - a.z, d = Math.hypot(dx, dz);
+        if (d <= s + 1e-4) { a.x = t.x; a.z = t.z; s = Math.max(0, s - d); a.path.shift(); if (a.path.length) roundCorner(a); continue; }
+        if (s > 0) { a.x += dx / d * s; a.z += dz / d * s; }
+        break;
+      }
+      if (!a.path.length) { a.v = 0; arrive(a); }
       else {
-        a.x += dx / d * st; a.z += dz / d * st; a.walking = slow > .12; a.tyaw = Math.atan2(dx, dz);
+        a.walking = a.v > .05;
+        const q = ahead(a, .3); if (q.d > .05) a.tyaw = Math.atan2(q.x - a.x, q.z - a.z);
+        const q2 = ahead(a, 1.1); a.lookYaw = q2.d > .3 ? Math.atan2(q2.x - a.x, q2.z - a.z) : a.tyaw;
         if (a.px || a.pz) { const pl = Math.min(1, Math.hypot(a.px, a.pz)), n = pl / (Math.hypot(a.px, a.pz) || 1); a.x += a.px * n * dt * .8; a.z += a.pz * n * dt * .8; }   // écart de côté
       }
-    } else a.walking = false;
-    if (!a.puppet) { let dy = a.tyaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.yaw += dy * Math.min(1, dt * 7); }
-    a.sit = lerp(a.sit, a.sitting ? 1 : 0, Math.min(1, dt * 5));
+    } else { a.walking = false; a.v = 0; }
+    /* rotation du corps : en marchant, il suit la direction (un peu en avance) ; à l'arrêt, il pivote sans brusquerie */
+    if (!a.puppet) {
+      let dy = a.tyaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      const mv = a.path.length > 0 && !(a.delay > 0), mx = (mv ? 9 : 4.5) * dt;
+      a.yaw += Math.max(-mx, Math.min(mx, dy * Math.min(1, dt * (mv ? 10 : 6))));
+    }
+    /* on s'assoit une fois tourné vers sa table (pas en pivotant), on se lève tout de suite */
+    const facing = a.puppet || Math.abs(Math.atan2(Math.sin(a.tyaw - a.yaw), Math.cos(a.tyaw - a.yaw))) < .5;
+    a.sit = lerp(a.sit, a.sitting && (facing || a.sit > .5) ? 1 : 0, Math.min(1, dt * 5));
     let hop = 0;
     if (a.jumpUntil > T) { const ph = T - a.jumpT0, n = Math.min(1, (a.jumpUntil - T) / .3, ph / .06); hop = Math.abs(Math.sin(ph * Math.PI / .52)) * .26 * n; }
     a.hopY = hop;
@@ -720,10 +835,30 @@ export function createClassroom(canvas, opts = {}) {
     if (a.ring) { const k = 1 + Math.sin(T * 4) * .08; a.ring.scale.set(k, k, 1); a.arrow.position.y = 2.25 - .46 * a.sit + Math.sin(T * 3) * .06; a.arrow.rotation.y = T * 1.5; if (a.label) a.label.position.y = 2.55 - .46 * a.sit; }
     if (a.ring) a.ring.position.y = .02 - hop;
     if (!a.mixer) return;
-    const r = a.react && a.react.until > T ? a.react.kind : null;
-    const want = a.walking ? 'walk' : r === 'cheer' && a.sit < .5 ? 'cheer' : r === 'sad' ? 'sad' : 'idle';
-    if (want !== a.cur) { const n = a.actions[want], o = a.actions[a.cur]; n.reset().play(); if (o) n.crossFadeFrom(o, .35, false); a.cur = want; }
-    a.actions.walk.timeScale = a.spd * Math.max(.45, a.puppet ? 1 : (a.slow ?? 1)) / 1.3;   // pas au rythme de l'avance (pieds qui ne glissent pas)
+    const r = a.react && a.react.until > T ? a.react.kind : null, A = a.actions;
+    /* poids des cycles : la démarche suit la vitesse réelle (pas plus courts quand on ralentit, course au-delà de
+       2 m/s), la joie se fond par-dessus le repos ; la somme fait toujours 1 (jamais de pose de référence visible).
+       Marche et course partagent une même phase : le même pied touche le sol au même moment. */
+    a.vs = lerp(a.vs || 0, a.v || 0, 1 - Math.exp(-dt * 12));
+    const vs = a.vs < 1e-3 ? 0 : a.vs, sf = Math.min(1, vs / GAIT.vFull), rk = A.run ? sstep(GAIT.run0, GAIT.run1, vs) : 0;
+    if (vs > 0) {
+      const DW = A.walk.getClip().duration, DR = A.run ? A.run.getClip().duration : DW;
+      const S = Math.max(.05, sf) * a.leg * (GAIT.kw * DW * (1 - rk) + GAIT.kr * DR * rk);   // distance parcourue par cycle
+      a.ph = ((a.ph || 0) + vs * dt / S) % 1;
+      A.walk.time = a.ph * DW; if (A.run) A.run.time = ((a.ph + GAIT.runOff) % 1) * DR;
+    }
+    const ct = r === 'cheer' && a.sit < .5 && sf < .1 ? 1 : 0;
+    if (ct && !a.cheerOn && (a.cw || 0) < .05) A.cheer.time = 0;     // nouvelle célébration : depuis le début
+    a.cheerOn = ct; a.cw = lerp(a.cw || 0, ct, 1 - Math.exp(-dt * 6));
+    const wc = a.cw * (1 - sf);
+    A.walk.setEffectiveWeight(sf * (1 - rk)); if (A.run) A.run.setEffectiveWeight(sf * rk);
+    A.cheer.setEffectiveWeight(wc); A.idle.setEffectiveWeight(Math.max(0, 1 - sf - wc));
+    /* bassin : se balance sur la jambe d'appui (le pied posé ne bouge pas) ; sa hauteur suit le contact avec le sol
+       (calculé plus bas, une fois la pose connue) et, en courant, le rebond de la course (phase de suspension) */
+    const prr = ((a.ph || 0) + GAIT.runOff) % 1;
+    a.body.position.x = sf > 0 ? a.leg * sf * (prof(SW_W, a.ph) * (1 - rk) + prof(SW_R, prr) * rk) : 0;
+    a.body.position.z = sf > 0 ? a.leg * sf * (1 - rk) * prof(DZ_W, a.ph) : 0;
+    a.body.position.y = a.gy || 0;
     a.acc = (a.acc || 0) + dt;
     if (!a.fast && !a.walking) {
       sph.center.set(a.x, .9, a.z);
@@ -736,11 +871,15 @@ export function createClassroom(canvas, opts = {}) {
     /* regard : chacun tourne la tête vers celui qui parle (sinon vers le tableau), avec de petits coups d'œil naturels */
     if (B.Head) {
       const tg = speaker && speaker !== a ? speaker : null, tx = tg ? tg.x : 0, tz = tg ? tg.z : -5.8;
-      let want = a.walking || a.jumpUntil > T ? 0 : Math.atan2(tx - a.x, tz - a.z) - a.yaw;
+      /* en marchant : on regarde là où l'on va (la tête tourne avant le corps dans les virages) */
+      let want = a.jumpUntil > T ? 0 : a.walking ? (a.lookYaw ?? a.yaw) - a.yaw : Math.atan2(tx - a.x, tz - a.z) - a.yaw;
       want = Math.atan2(Math.sin(want), Math.cos(want));
-      if (!tg && Math.abs(want) > 1.4) want = 0;            // le tableau est derrière (profs face à la classe) : on regarde devant soi
-      want = Math.max(-.95, Math.min(.95, want)) + (tg ? 0 : Math.sin(T * .23 + a.gs) * .28 + Math.sin(T * .61 + a.gs * 2.3) * .12);
-      a.gaze = lerp(a.gaze || 0, Math.max(-1.05, Math.min(1.05, want)), Math.min(1, udt * (tg ? 4 : 1.6)));
+      if (a.walking) want = Math.max(-.6, Math.min(.6, want));
+      else {
+        if (!tg && Math.abs(want) > 1.4) want = 0;            // le tableau est derrière (profs face à la classe) : on regarde devant soi
+        want = Math.max(-.95, Math.min(.95, want)) + (tg ? 0 : Math.sin(T * .23 + a.gs) * .28 + Math.sin(T * .61 + a.gs * 2.3) * .12);
+      }
+      a.gaze = lerp(a.gaze || 0, Math.max(-1.05, Math.min(1.05, want)), Math.min(1, udt * (a.walking ? 5 : tg ? 4 : 1.6)));
       if (B.Neck) B.Neck.quaternion.multiply(qx.setFromAxisAngle(AY, a.gaze * .4));
       B.Head.quaternion.multiply(qx.setFromAxisAngle(AY, a.gaze * (B.Neck ? .6 : 1)));
     }
@@ -770,6 +909,11 @@ export function createClassroom(canvas, opts = {}) {
       rotB(B, 'LeftArm', AZ, -.12 * w); rotB(B, 'RightArm', AZ, .12 * w); rotB(B, 'LeftArm', AX, .1 * w); rotB(B, 'RightArm', AX, .1 * w);
       rotB(B, 'LeftForeArm', AZ, (.08 + br * .02) * w); rotB(B, 'RightForeArm', AZ, -(.08 + br * .02) * w);
     }
+    /* tristesse : le buste s'affaisse, la tête tombe (moins en marchant) */
+    a.sadW = lerp(a.sadW || 0, r === 'sad' ? 1 : 0, Math.min(1, udt * 4));
+    if (a.sadW > .01) { const w = a.sadW * (1 - .5 * sf); rotB(B, 'Spine', AX, .07 * w); rotB(B, 'Spine1', AX, .09 * w); rotB(B, 'Spine2', AX, .07 * w); rotB(B, 'Neck', AX, .12 * w); rotB(B, 'Head', AX, .27 * w); }
+    /* s'asseoir, se lever : on se penche en avant pendant le mouvement (le poids passe au-dessus des pieds), tête droite */
+    if (a.sit > .02 && a.sit < .98) { const tr = Math.sin(Math.PI * a.sit); rotB(B, 'Spine', AX, .2 * tr); rotB(B, 'Spine1', AX, .12 * tr); rotB(B, 'Neck', AX, -.14 * tr); }
     if (a.jumpUntil > T) {                    // saut de joie : bras en V au-dessus de la tête, jambes qui amortissent
       const k0 = Math.min(1, (T - a.jumpT0) / .2, (a.jumpUntil - T) / .35), k = k0 * k0 * (3 - 2 * k0), land = (1 - Math.min(1, hop / .07)) * k;
       if (B.LeftArm) B.LeftArm.quaternion.multiply(qx.setFromAxisAngle(AZ, -2.5 * k));
@@ -815,7 +959,32 @@ export function createClassroom(canvas, opts = {}) {
       const f = a.faceU.value, ko = 1 - Math.exp(-udt * (open > f.x ? 26 : 14));
       f.set(f.x + (open - f.x) * ko, f.y + (smile - f.y) * (1 - Math.exp(-udt * 5)), f.z + (brw - f.z) * (1 - Math.exp(-udt * 6)));
     }
+    /* contact avec le sol : debout (repos ou marche), le point d'appui le plus bas (orteils ou chevilles) est ramené
+       à sa hauteur de repos — ni pieds qui flottent ni pieds dans le sol, quelles que soient les proportions.
+       En courant : le rebond de la course (phase de suspension), sans jamais passer sous le sol.
+       Rien de tout cela assis, en sautant ou pendant la célébration. */
+    const gw = (1 - wc) * Math.max(0, 1 - a.sit * 3) * (a.jumpUntil > T ? 0 : 1), bobR = rk > 0 ? a.leg * sf * prof(BOB_R, prr) : 0;
+    let gt = rk * bobR;
+    /* recalcul : à chaque image pour qui marche (de près sur téléphone) ; une image sur quatre à l'arrêt, où le
+       contact ne change presque pas (même rendu, moins de calcul) */
+    const gNow = a.gneed === undefined || ((a.gk = ((a.gk || 0) + 1) & 3) === 0) || (sf > 0 && (!LITE || (a.x - camera.position.x) ** 2 + (a.z - camera.position.z) ** 2 < 30));
+    if (gw > .01 && a.rest && B.Hips && !gNow) { const need = a.gneed; gt = gw * ((1 - rk) * need + rk * Math.max(bobR, need)) + (1 - gw) * rk * bobR; }
+    else if (gw > .01 && a.rest && B.Hips) {
+      /* une seule mise à jour de chaque jambe (hanche → orteils), puis lecture directe des hauteurs */
+      B.Hips.updateWorldMatrix(true, false);
+      const by = a.root.position.y + a.body.position.y; let lo = 9;
+      for (const L of LEGS) {
+        if (!(B[L[0]] && B[L[1]] && B[L[2]] && B[L[3]])) continue;
+        for (let i = 0; i < 4; i++) B[L[i]].updateWorldMatrix(false, false);
+        lo = Math.min(lo, B[L[2]].matrixWorld.elements[13] - by - a.rest[L[4]], B[L[3]].matrixWorld.elements[13] - by - a.rest[L[5]]);
+      }
+      const need = Math.abs(lo) < .3 ? -lo : 0; a.gneed = need;                 // (sécurité : jamais d'écart aberrant)
+      gt = gw * ((1 - rk) * need + rk * Math.max(bobR, need)) + (1 - gw) * rk * bobR;
+    }
+    a.gy = lerp(a.gy || 0, gt, 1 - Math.exp(-udt * 90));
+    a.body.position.y = a.gy;
   }
+  const LEGS = [['LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'lf', 'lt'], ['RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase', 'rf', 'rt']];
 
   /* foule : personne ne traverse personne. Derrière quelqu'un qui avance dans le même sens, on ralentit (file d'attente,
      un demi-mètre d'écart) ; tout près d'un autre, on s'écarte un peu de côté, comme dans un vrai couloir. */
@@ -1119,5 +1288,5 @@ export function createClassroom(canvas, opts = {}) {
   const setScale = x => { rs = x; lastL = last = null; cappedL = capped = false; fpsN = 0; fpsT0 = performance.now(); applyRes(); };
   const stats = () => ({ fps: Math.round(fps), scale: rs, ao: !!(gtao && gtao.enabled), bloom: !!(bloom && bloom.enabled), dof: !!(dof && dof.enabled), calls: renderer.info.render.calls, tris: renderer.info.render.triangles,
     shadows: renderer.shadowMap.enabled, post: !!(composer && hq), pr: renderer.getPixelRatio(), lite: LITE, lost, restored, programs: renderer.info.programs ? renderer.info.programs.length : 0, textures: renderer.info.memory.textures, sunBaked: roomSunBaked });
-  return { get room() { return roomOn; }, get cams() { return Object.keys(CAMS); }, get progress() { return loadN ? Math.min(1, loadDone / loadN) : 0; }, settled, jump, setLevel: n => { setLevel(n); auto = false; }, get view() { return { key: camKey, follow: { ...fol } }; }, setScale, stats, ready, setQuality, scene, camera, renderer, addPerson, removePerson, moveTo, sitAt, react, talk, voice, place, setVisible, cam, follow, advance, drive, tick, resize, screenPos, setZones, setLine, setFlag, setScreen, setPodium, burst, people, get T() { return T; } };
+  return { get room() { return roomOn; }, get cams() { return Object.keys(CAMS); }, get progress() { return loadN ? Math.min(1, loadDone / loadN) : 0; }, settled, jump, setLevel: n => { setLevel(n); auto = false; }, get view() { return { key: camKey, follow: { ...fol } }; }, setScale, stats, ready, setQuality, gait: GAIT, scene, camera, renderer, addPerson, removePerson, moveTo, sitAt, react, talk, voice, place, setVisible, cam, follow, advance, drive, tick, resize, screenPos, setZones, setLine, setFlag, setScreen, setPodium, burst, people, get T() { return T; } };
 }

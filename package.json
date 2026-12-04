@@ -11,7 +11,8 @@
     "e2e": "node tests/e2e.mjs",
     "e2e:jeu": "node tests/jeu.mjs",
     "e2e:rendu": "node tests/render.mjs",
+    "e2e:mouvement": "node tests/mouvement.mjs --strict",
     "voix:check": "node tests/voices-online.mjs",
-    "check": "node --test tests/logic.test.mjs && node tests/e2e.mjs && node tests/jeu.mjs && node tests/render.mjs"
+    "check": "node --test tests/logic.test.mjs && node tests/e2e.mjs && node tests/jeu.mjs && node tests/render.mjs && node tests/mouvement.mjs --strict"
   }
 }

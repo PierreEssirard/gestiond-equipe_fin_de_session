@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Banc de mesure du mouvement</title>
+<style>html,body{margin:0;height:100%;background:#000}#c{display:block;width:640px;height:360px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+/* Page de mesure pour tests/mouvement.mjs : la salle sans décor précalculé (plus légère), des personnages
+   de chaque modèle, et l'accès au moteur (window.R) pour faire avancer le temps image par image sans dessiner. */
+const V = new URLSearchParams(location.search).get('v') || Date.now();
+const { createClassroom, SEATS, route } = await import('../scene.js?v=' + V);
+const { GAME } = await import('../config.js?v=' + V);
+const cv = document.getElementById('c');
+const R = createClassroom(cv, { assets: '../assets/', room: false, corners: GAME.corners });
+R.resize(640, 360);
+window.R = R; window.SEATS = SEATS; window.route = route;
+window.__ready = (async () => { await R.ready; })();
+</script>
+</body>
+</html>

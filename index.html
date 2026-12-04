@@ -174,12 +174,12 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=43';
-import { connect } from './net.js?v=43';
-import { keyFor, spoken, NARR } from './voices.js?v=43';
-import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop, colorOf } from './logic.js?v=43';
-import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=43';
-import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=43';
+import { GAME, PROFS, LINES, FIREBASE } from './config.js?v=44';
+import { connect } from './net.js?v=44';
+import { keyFor, spoken, NARR } from './voices.js?v=44';
+import { newGameId, answerKey, allAnswered, scoreRound, freeSpot, finalSpots, packPerson, dealCards, cardForLate, matchCheck, pairsLeft, matchScore, podiumTop, colorOf } from './logic.js?v=44';
+import { createClassroom, SEATS, ZONES, LINE_Z, lineX, DOOR, PODIUM, PODIUM_Z } from './scene.js?v=44';
+import { LOOK, genreDe, choisirTenue, tenue } from './avatars.js?v=44';
 
 const $ = id => document.getElementById(id);
 /* typographie française à l'affichage : pas de retour à la ligne entre « et le mot, ni avant : ; ! ? » */
@@ -205,9 +205,11 @@ fit(); addEventListener('resize', fit);
    (le clic débloque aussi le son : sans lui, le navigateur coupe les voix et l'accueil défile trop vite) ---------- */
 let started = false, bootReady = false; const onStart = [];
 const whenStarted = fn => started ? fn() : onStart.push(fn);
-const bootTick = setInterval(() => { $('bootBar').style.width = Math.round(6 + R.progress * 84) + '%'; }, 200);
+const bootTick = setInterval(() => { const b = $('bootBar'); if (b) b.style.width = Math.round(6 + R.progress * 84) + '%'; else clearInterval(bootTick); }, 200);
 function bootDone(msg) {
-  if (bootReady) return; bootReady = true; clearInterval(bootTick); $('bootBar').style.width = '100%';
+  if (bootReady) return; bootReady = true; clearInterval(bootTick);
+  if (!$('bootBar')) return;                                  // (écran d'accueil déjà retiré : partie lancée)
+  $('bootBar').style.width = '100%';
   $('bootT').textContent = msg || 'La salle est prête.'; $('bootH').textContent = 'Cliquez ou appuyez sur Espace pour lancer (le son démarre avec le clic).';
   if (navigator.webdriver) { startGame(); return; }          // tests automatiques
   $('bootGo').hidden = false; $('bootGo').focus();
@@ -566,7 +568,7 @@ function reveal() {
   if (a.type === 'corners' || a.type === 'race') R.setZones(true, q.ok, q.opts.length);
   if (a.type === 'line') R.setFlag(q.val * 100 / (q.max || 100), q.val);
   ans.forEach(x => { if (!halfSet.has(x.pid)) R.react(x.pid, okSet.has(x.pid) ? 'cheer' : 'sad', 4); });
-  if (a.type === 'race' && extra.firsts) extra.firsts.forEach((pid, i) => setTimeout(() => R.moveTo(pid, [-.4, .6, 1.6][i], -4.6, { face: 0 }), 600 + i * 250));
+  if (a.type === 'race' && extra.firsts) extra.firsts.forEach((pid, i) => setTimeout(() => R.moveTo(pid, [-.4, .6, 1.6][i], -4.6, { face: 0, spd: 2.4 }), 600 + i * 250));   // ils courent vraiment au tableau
   // remarques des profs
   const pct = L.length ? (okSet.size + .5 * halfSet.size) / L.length : 0;   // une réponse défendable compte à moitié pour la réaction des profs
   const revStep = S.step;
@@ -942,7 +944,7 @@ function packAll() {
   const a = {}, T = R.T;
   R.people.forEach((p, id) => {
     if (!avatars.has(id) && !['M', 'P', 'K', 'Mi'].includes(id)) return;
-    a[id] = packPerson({ x: p.x, z: p.z, yaw: p.yaw, sitting: p.sitting, walking: p.walking, react: p.react && p.react.until > T ? p.react.kind : null, talk: p.talk > T, hidden: !p.root.visible, jump: p.jumpUntil > T });
+    a[id] = packPerson({ x: p.x, z: p.z, yaw: p.yaw, sitting: p.sitting && p.sit > .05, walking: p.walking, react: p.react && p.react.until > T ? p.react.kind : null, talk: p.talk > T, hidden: !p.root.visible, jump: p.jumpUntil > T });
   });
   return a;
 }
